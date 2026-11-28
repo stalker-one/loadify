@@ -29,7 +29,7 @@ android {
         }
         release {
             minifyEnabled false
-            signingConfig signingConfigs.shared
+            signingConfig signingConfigs.debug
         }
     }
     // Classic APK layout (compressed libraries and dex): every phone's installer accepts it,

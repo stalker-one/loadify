@@ -35,7 +35,7 @@ import java.net.URL;
 
 /** "Check for updates": reads the latest release from GitHub, downloads the APK and hands it to the system installer. */
 public class UpdateActivity extends Activity {
-    private static final String API = "https://api.github.com/repos/stalker-one/loadify/releases?per_page=10";
+    private static final String API = "https://api.github.com/repos/stalker-one/loadify/releases/latest";
     private int BG, CARD, TXT, SUB, LINE, PRIMARY = 0xFF2563EB;
     private TextView status, detail, action, current;
     private ProgressBar bar;
@@ -184,38 +184,26 @@ public class UpdateActivity extends Activity {
             String remoteName = "", url = "", notes = "";
             long size = 0;
             try {
-                JSONArray rels = new JSONArray(read(API));
-                outer:
-                for (int i = 0; i < rels.length(); i++) {
-                    JSONObject r = rels.getJSONObject(i);
-                    JSONArray as = r.optJSONArray("assets");
-                    if (as == null) continue;
-                    String apk = "", ver = "";
-                    long sz = 0;
-                    for (int k = 0; k < as.length(); k++) {
-                        JSONObject a = as.getJSONObject(k);
-                        String n = a.optString("name");
-                        if (n.endsWith(".apk")) { apk = a.optString("browser_download_url"); sz = a.optLong("size"); }
-                        if (n.equals("android-version.json")) ver = a.optString("browser_download_url");
-                    }
-                    if (apk.isEmpty()) continue;
-                    url = apk;
-                    size = sz;
-                    notes = r.optString("name");
-                    if (!ver.isEmpty()) {
-                        try {
-                            JSONObject v = new JSONObject(read(ver));
-                            remoteCode = v.optLong("versionCode");
-                            remoteName = v.optString("versionName");
-                        } catch (Exception ignored) { }
-                    }
-                    break outer;
+                JSONObject release = new JSONObject(read(API));
+                JSONArray assets = release.optJSONArray("assets");
+                String versionUrl = "";
+                if (assets != null) for (int k = 0; k < assets.length(); k++) {
+                    JSONObject asset = assets.getJSONObject(k);
+                    String n = asset.optString("name");
+                    if (n.equals("Loadify.apk")) { url = asset.optString("browser_download_url"); size = asset.optLong("size"); }
+                    if (n.equals("android-version.json")) versionUrl = asset.optString("browser_download_url");
                 }
-                if (url.isEmpty()) err = "No Android release was found yet.";
+                notes = release.optString("body", "");
+                if (!versionUrl.isEmpty()) {
+                    JSONObject version = new JSONObject(read(versionUrl));
+                    remoteCode = version.optLong("versionCode");
+                    remoteName = version.optString("versionName");
+                }
+                if (url.isEmpty()) err = "The latest release does not contain Loadify.apk.";
             } catch (Exception e) {
-                err = "Could not reach the update server (" + e.getMessage() + ").";
+                err = "GitHub update check failed: " + e.getMessage();
             }
-            final String fe = err, fu = url, fn = remoteName;
+            final String fe = err, fu = url, fn = remoteName, fnote = notes;
             final long fc = remoteCode, fs = size;
             runOnUiThread(() -> {
                 action.setEnabled(true);
@@ -234,7 +222,7 @@ public class UpdateActivity extends Activity {
                     action.setText("Download and install");
                 } else if (newer) {
                     status.setText("Update available");
-                    detail.setText("New version " + (fn.isEmpty() ? "" : "v" + fn + " ") + "(" + MainActivity.sizeText(fs) + ")");
+                    detail.setText("New version " + (fn.isEmpty() ? "" : "v" + fn + " ") + "(" + MainActivity.sizeText(fs) + ")" + (fnote.isEmpty() ? "" : "\n\n" + fnote));
                     apkUrl = fu; apkSize = fs;
                     action.setText("Update now");
                 } else {
@@ -253,13 +241,18 @@ public class UpdateActivity extends Activity {
         c.setRequestProperty("User-Agent", "Loadify");
         c.setRequestProperty("Accept", "application/vnd.github+json");
         c.setInstanceFollowRedirects(true);
-        try (InputStream in = c.getInputStream()) {
+        int code = c.getResponseCode();
+        InputStream stream = code >= 200 && code < 300 ? c.getInputStream() : c.getErrorStream();
+        String body = "";
+        if (stream != null) try (InputStream in = stream) {
             java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
             byte[] b = new byte[8192];
             int n;
             while ((n = in.read(b)) > 0) bo.write(b, 0, n);
-            return bo.toString("UTF-8");
+            body = bo.toString("UTF-8");
         }
+        if (code < 200 || code >= 300) throw new java.io.IOException("HTTP " + code + (body.isEmpty() ? "" : ": " + body));
+        return body;
     }
 
     private void download() {

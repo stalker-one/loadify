@@ -63,9 +63,9 @@ android {
 // libVLC: the VLC engine inside my own player, so every format (mkv, HEVC, AC3, DTS, flv, avi, ts…) plays here
 dependencies {
     // One in-app playback engine with FFmpeg software decoders; no external VLC app or libVLC runtime.
-    implementation 'androidx.media3:media3-exoplayer:1.8.0'
-    implementation 'io.github.anilbeesetti:nextlib-media3ext:1.8.0-0.9.0'
-    implementation 'io.github.anilbeesetti:nextlib-mediainfo:1.8.0-0.9.0'
+    implementation 'androidx.media3:media3-exoplayer:1.9.3'
+    implementation 'io.github.anilbeesetti:nextlib-media3ext:1.9.3-0.12.0'
+    implementation 'io.github.anilbeesetti:nextlib-mediainfo:1.9.3-0.12.0'
 }
 
 // The same download engine as the Windows app (yt-dlp), running inside the Android app.

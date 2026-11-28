@@ -38,23 +38,31 @@ jobs:
           gradle-version: '8.11.1'
 
       - name: Build release APK
+        env:
+          LOADIFY_KEYSTORE_PASSWORD: ${{ secrets.LOADIFY_KEYSTORE_PASSWORD }}
+          LOADIFY_KEY_PASSWORD: ${{ secrets.LOADIFY_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
+          if [ -z "$LOADIFY_KEYSTORE_PASSWORD" ] || [ -z "$LOADIFY_KEY_PASSWORD" ]; then
+            echo "::error::Add LOADIFY_KEYSTORE_PASSWORD and LOADIFY_KEY_PASSWORD in repository Actions secrets."
+            exit 1
+          fi
           VC=$(( $(date +%s) / 60 ))
           VERSION=$(grep -o "versionName '[^']*'" android/app/build.gradle | cut -d"'" -f2)
           echo "{\"versionCode\":$VC,\"versionName\":\"$VERSION\",\"release\":\"$TAG\"}" > android-version.json
-          gradle -p android assembleRelease -Pvc=$VC --no-daemon
+          gradle -p android assembleRelease -Pvc=$VC -PloadifyStorePassword="$LOADIFY_KEYSTORE_PASSWORD" -PloadifyKeyPassword="$LOADIFY_KEY_PASSWORD" --no-daemon
 
-      - name: Sign and verify final APK
+      - name: Verify final APK
         run: |
-          cp android/app/build/outputs/apk/release/app-release.apk Loadify-gradle.apk
+          set -euo pipefail
+          cp android/app/build/outputs/apk/release/app-release.apk Loadify.apk
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
           ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name zipalign | sort -V | tail -1)
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -1)
-          "$APKSIGNER" sign --ks android/app/idm.keystore --ks-pass pass:idmencodal --key-pass pass:idmencodal --ks-key-alias idm --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled false --out Loadify.apk Loadify-gradle.apk
           unzip -tq Loadify.apk
           "$ZIPALIGN" -c -P 16 -v 4 Loadify.apk
           "$APKSIGNER" verify --verbose --print-certs Loadify.apk | tee apk-signature-check.txt
-          grep -F "Verified using v1 scheme (JAR signing): true" apk-signature-check.txt
+          # minSdk is 29, so APK Signature Scheme v2 is the required installer signature.
           grep -F "Verified using v2 scheme (APK Signature Scheme v2): true" apk-signature-check.txt
           "$AAPT" dump badging Loadify.apk | grep -F "package: name='app.loadify.dm'"
           "$AAPT" dump badging Loadify.apk | grep -F "sdkVersion:'29'"

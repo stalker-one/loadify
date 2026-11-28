@@ -4,6 +4,11 @@ plugins {
 }
 
 def vcode = Integer.parseInt((project.findProperty('vc') ?: Long.toString(System.currentTimeMillis().intdiv(60000L))).toString())
+def signingStorePassword = providers.gradleProperty('loadifyStorePassword').orElse(providers.environmentVariable('LOADIFY_KEYSTORE_PASSWORD')).getOrNull()
+def signingKeyPassword = providers.gradleProperty('loadifyKeyPassword').orElse(providers.environmentVariable('LOADIFY_KEY_PASSWORD')).getOrNull()
+if (!signingStorePassword || !signingKeyPassword) {
+    throw new GradleException("Set LOADIFY_KEYSTORE_PASSWORD and LOADIFY_KEY_PASSWORD through secure environment variables or Gradle properties.")
+}
 
 android {
     namespace 'app.loadify.dm'
@@ -26,9 +31,9 @@ android {
         shared {
             storeFile file('idm.keystore')
             storeType 'pkcs12'
-            storePassword 'idmencodal'
+            storePassword signingStorePassword
             keyAlias 'idm'
-            keyPassword 'idmencodal'
+            keyPassword signingKeyPassword
             // Prefer the widely supported JAR + APK Signature Scheme v2 signatures.
             // Some OEM installers report a V3-only APK as an invalid package.
             enableV1Signing true

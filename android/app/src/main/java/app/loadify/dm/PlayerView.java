@@ -116,8 +116,8 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
                     .setAllowCrossProtocolRedirects(true);
             if (h != null && !h.isEmpty()) http.setDefaultRequestProperties(h);
             DefaultDataSource.Factory data = new DefaultDataSource.Factory(getContext(), http);
-            NextRenderersFactory renderers = new NextRenderersFactory(getContext())
-                    .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON);
+            NextRenderersFactory renderers = new NextRenderersFactory(getContext());
+            renderers.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON);
             exo = new ExoPlayer.Builder(getContext()).setRenderersFactory(renderers).build();
             exoOn = true;
             exo.addListener(new androidx.media3.common.Player.Listener() {

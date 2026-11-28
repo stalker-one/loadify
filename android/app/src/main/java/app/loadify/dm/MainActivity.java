@@ -171,46 +171,75 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
 
-        // header
+        // Branded header
         LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.setPadding(dp(18), dp(14), dp(18), dp(16));
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xFF1D4ED8, 0xFF3B82F6});
-        head.setBackground(g);
-        LinearLayout titles = new LinearLayout(this);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        TextView t = text("Loadify – Download Manager", 20, Color.WHITE, true);
-        TextView st = text("Fast segmented downloads", 12, 0xCCFFFFFF, false);
-        titles.addView(t);
-        titles.addView(st);
-        head.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        totalSpeed = text("0 B/s", 15, Color.WHITE, true);
-        totalSpeed.setPadding(dp(12), dp(6), dp(12), dp(6));
-        totalSpeed.setBackground(rect(0x33FFFFFF, 20, 0));
-        head.addView(totalSpeed);
+        head.setOrientation(LinearLayout.VERTICAL);
+        head.setPadding(dp(20), dp(18), dp(20), dp(20));
+        GradientDrawable hero = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF123B9A, 0xFF2563EB, 0xFF60A5FA});
+        hero.setCornerRadii(new float[]{0,0,0,0,0,0,dp(22),dp(22)});
+        head.setBackground(hero);
+
+        LinearLayout topLine = new LinearLayout(this);
+        topLine.setOrientation(LinearLayout.HORIZONTAL);
+        topLine.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout brand = new LinearLayout(this);
+        brand.setOrientation(LinearLayout.VERTICAL);
+        TextView wordmark = text("LOADIFY", 22, Color.WHITE, true);
+        wordmark.setLetterSpacing(0.12f);
+        TextView tagline = text("DOWNLOADS, WITHOUT THE WAIT", 10, 0xDFFFFFFF, true);
+        tagline.setLetterSpacing(0.08f);
+        brand.addView(wordmark);
+        brand.addView(tagline);
+        topLine.addView(brand, new LinearLayout.LayoutParams(0, -2, 1));
+        totalSpeed = text("0 B/s", 13, Color.WHITE, true);
+        totalSpeed.setPadding(dp(12), dp(8), dp(12), dp(8));
+        totalSpeed.setBackground(rect(0x2AFFFFFF, 22, 0x55FFFFFF));
+        topLine.addView(totalSpeed);
+        head.addView(topLine);
+
+        TextView heroTitle = text("Your downloads.\nAt full speed.", 25, Color.WHITE, true);
+        heroTitle.setLineSpacing(dp(1), 1.0f);
+        LinearLayout.LayoutParams htp = new LinearLayout.LayoutParams(-1, -2);
+        htp.topMargin = dp(20);
+        head.addView(heroTitle, htp);
+        TextView heroSub = text("Paste a link and let Loadify handle the rest.", 13, 0xE6FFFFFF, false);
+        LinearLayout.LayoutParams hsp = new LinearLayout.LayoutParams(-1, -2);
+        hsp.topMargin = dp(5);
+        head.addView(heroSub, hsp);
         root.addView(head, new LinearLayout.LayoutParams(-1, -2));
 
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(true);
+        sv.setClipToPadding(false);
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(14), dp(14), dp(14), dp(24));
+        body.setPadding(dp(16), dp(18), dp(16), dp(26));
         sv.addView(body, new ViewGroup.LayoutParams(-1, -2));
         root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
-        root.addView(Nav.bar(this, Nav.HOME));
 
-        // link card
-        LinearLayout lc = card();
-        lc.addView(text("New download", 13, SUB, true));
+        // Main download composer
+        LinearLayout composer = card();
+        composer.setPadding(dp(16), dp(17), dp(16), dp(16));
+        TextView section = text("NEW DOWNLOAD", 11, PRIMARY, true);
+        section.setLetterSpacing(0.10f);
+        composer.addView(section);
+        TextView prompt = text("Add a link to get started", 18, TXT, true);
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(-1, -2);
+        pp.topMargin = dp(5);
+        composer.addView(prompt, pp);
+
         urlField = new EditText(this);
-        urlField.setHint("Paste a direct download link");
+        urlField.setHint("https://example.com/file.zip");
         urlField.setHintTextColor(SUB);
         urlField.setTextColor(TXT);
         urlField.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        urlField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         urlField.setSingleLine(true);
-        urlField.setBackground(rect(FIELD, 10, LINE));
+        urlField.setSelectAllOnFocus(false);
+        urlField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        urlField.setBackground(rect(FIELD, 12, LINE));
+        urlField.setPadding(dp(14), dp(13), dp(14), dp(13));
         urlField.addTextChangedListener(new android.text.TextWatcher() {
             private final Runnable fire = () -> {
                 String u = firstUrl(urlField.getText().toString());
@@ -223,35 +252,55 @@ public class MainActivity extends Activity {
                 h.postDelayed(fire, 350);
             }
         });
-        urlField.setPadding(dp(12), dp(11), dp(12), dp(11));
-        LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(-1, -2);
-        fp.topMargin = dp(8);
-        lc.addView(urlField, fp);
+        LinearLayout.LayoutParams urlp = new LinearLayout.LayoutParams(-1, -2);
+        urlp.topMargin = dp(13);
+        composer.addView(urlField, urlp);
 
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(pill("Paste", PRIMARY, false, v -> {
+        LinearLayout pasteRow = new LinearLayout(this);
+        pasteRow.setOrientation(LinearLayout.HORIZONTAL);
+        pasteRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView paste = pill("Paste link", PRIMARY, false, v -> {
             String u = clipboardUrl();
             if (u == null) { toast("No link in the clipboard"); return; }
             urlField.setText(u);
             urlField.setSelection(u.length());
-        }));
-        row.addView(pill("Clear", SUB, false, v -> urlField.setText("")));
-        row.addView(pill("Link details", PRIMARY, false, v -> {
+        });
+        TextView clearUrl = pill("Clear", SUB, false, v -> urlField.setText(""));
+        pasteRow.addView(paste);
+        pasteRow.addView(clearUrl);
+        LinearLayout.LayoutParams prp = new LinearLayout.LayoutParams(-1, -2);
+        prp.topMargin = dp(5);
+        composer.addView(pasteRow, prp);
+
+        TextView go = text("↓   Start download", 16, Color.WHITE, true);
+        go.setGravity(Gravity.CENTER);
+        go.setBackground(rect(PRIMARY, 13, 0));
+        go.setElevation(dp(2));
+        go.setOnClickListener(v -> start(urlField.getText().toString().trim()));
+        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(-1, dp(52));
+        gp.topMargin = dp(13);
+        composer.addView(go, gp);
+
+        LinearLayout toolsRow = new LinearLayout(this);
+        toolsRow.setOrientation(LinearLayout.HORIZONTAL);
+        toolsRow.setGravity(Gravity.CENTER);
+        toolsRow.addView(pill("Link details", PRIMARY, false, v -> {
             String u = firstUrl(urlField.getText().toString());
             if (u == null) toast("Paste a link first"); else openDetails(u, false);
         }));
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
-        rp.topMargin = dp(8);
-        lc.addView(row, rp);
+        toolsRow.addView(pill("Batch links", PRIMARY, false, v -> showBatch()));
+        toolsRow.addView(pill("Browser", PRIMARY, false, v -> {
+            String u = firstUrl(urlField.getText().toString());
+            startActivity(new Intent(this, BrowserActivity.class).putExtra("url", u == null ? "" : u));
+        }));
+        LinearLayout.LayoutParams trp = new LinearLayout.LayoutParams(-1, -2);
+        trp.topMargin = dp(7);
+        composer.addView(toolsRow, trp);
 
-        LinearLayout row2 = new LinearLayout(this);
-        row2.setOrientation(LinearLayout.HORIZONTAL);
-        row2.setGravity(Gravity.CENTER_VERTICAL);
-        final LinearLayout adv = new LinearLayout(this);
-        adv.setOrientation(LinearLayout.VERTICAL);
-        adv.setVisibility(View.GONE);
+        // Advanced request headers, collapsed by default
+        final LinearLayout advanced = new LinearLayout(this);
+        advanced.setOrientation(LinearLayout.VERTICAL);
+        advanced.setVisibility(View.GONE);
         fRef = field("Referer (page address)", false);
         fCookie = field("Cookie", false);
         fUa = field("User agent", false);
@@ -259,93 +308,112 @@ public class MainActivity extends Activity {
         fUser = field("User name", false);
         fPass = field("Password", false);
         fPass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        adv.addView(fRef); adv.addView(fCookie); adv.addView(fUa); adv.addView(fHeaders); adv.addView(fUser); adv.addView(fPass);
-        row2.addView(pill("Batch / pattern", PRIMARY, false, v -> showBatch()));
-        row2.addView(pill("Browse & grab", PRIMARY, false, v -> {
-            String u = firstUrl(urlField.getText().toString());
-            startActivity(new Intent(this, BrowserActivity.class).putExtra("url", u == null ? "" : u));
-        }));
-        row2.addView(pill("Advanced ▾", SUB, false, v -> adv.setVisibility(adv.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE)));
-        lc.addView(row2, new LinearLayout.LayoutParams(-1, -2));
-        lc.addView(adv, new LinearLayout.LayoutParams(-1, -2));
+        advanced.addView(fRef);
+        advanced.addView(fCookie);
+        advanced.addView(fUa);
+        advanced.addView(fHeaders);
+        advanced.addView(fUser);
+        advanced.addView(fPass);
 
-        TextView cl = text("Connections per file", 12, SUB, false);
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-2, -2);
-        cp.topMargin = dp(12);
-        lc.addView(cl, cp);
-        LinearLayout cr = new LinearLayout(this);
-        cr.setOrientation(LinearLayout.HORIZONTAL);
+        TextView advancedToggle = text("⚙  Advanced options     Show  ▾", 13, SUB, true);
+        advancedToggle.setGravity(Gravity.CENTER_VERTICAL);
+        advancedToggle.setPadding(dp(4), dp(12), dp(4), dp(8));
+        advancedToggle.setOnClickListener(v -> {
+            boolean show = advanced.getVisibility() != View.VISIBLE;
+            advanced.setVisibility(show ? View.VISIBLE : View.GONE);
+            advancedToggle.setText(show ? "⚙  Advanced options     Hide  ▴" : "⚙  Advanced options     Show  ▾");
+        });
+        composer.addView(advancedToggle);
+        composer.addView(advanced);
+
+        View divider = new View(this);
+        divider.setBackgroundColor(LINE);
+        LinearLayout.LayoutParams dvp = new LinearLayout.LayoutParams(-1, dp(1));
+        dvp.topMargin = dp(13);
+        composer.addView(divider, dvp);
+
+        TextView connectionLabel = text("CONNECTIONS PER FILE", 10, SUB, true);
+        connectionLabel.setLetterSpacing(0.10f);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+        clp.topMargin = dp(13);
+        composer.addView(connectionLabel, clp);
+        LinearLayout connectionRow = new LinearLayout(this);
+        connectionRow.setOrientation(LinearLayout.HORIZONTAL);
+        connectionRow.setGravity(Gravity.CENTER_VERTICAL);
         chips = new TextView[chipValues.length];
         for (int i = 0; i < chipValues.length; i++) {
-            final int val = chipValues[i];
-            TextView c = text(String.valueOf(val), 14, TXT, true);
-            c.setGravity(Gravity.CENTER);
-            c.setOnClickListener(v -> { conns = val; styleChips(); });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(38), 1);
-            lp.rightMargin = i < chipValues.length - 1 ? dp(8) : 0;
-            cr.addView(c, lp);
-            chips[i] = c;
+            final int value = chipValues[i];
+            TextView chip = text(value + "x", 13, TXT, true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setOnClickListener(v -> { conns = value; styleChips(); });
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, dp(38), 1);
+            cp.rightMargin = i < chipValues.length - 1 ? dp(8) : 0;
+            connectionRow.addView(chip, cp);
+            chips[i] = chip;
         }
         LinearLayout.LayoutParams crp = new LinearLayout.LayoutParams(-1, -2);
-        crp.topMargin = dp(6);
-        lc.addView(cr, crp);
+        crp.topMargin = dp(8);
+        composer.addView(connectionRow, crp);
         styleChips();
+        body.addView(composer);
 
-        TextView go = text("Start download", 15, Color.WHITE, true);
-        go.setGravity(Gravity.CENTER);
-        go.setBackground(rect(PRIMARY, 12, 0));
-        go.setOnClickListener(v -> start(urlField.getText().toString().trim()));
-        LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(-1, dp(46));
-        gp.topMargin = dp(14);
-        lc.addView(go, gp);
-        body.addView(lc);
-
-        // clipboard banner
+        // Clipboard suggestion
         banner = new LinearLayout(this);
         banner.setOrientation(LinearLayout.HORIZONTAL);
         banner.setGravity(Gravity.CENTER_VERTICAL);
-        banner.setPadding(dp(14), dp(10), dp(8), dp(10));
-        banner.setBackground(rect(dark ? 0xFF14284D : 0xFFEAF2FF, 12, dark ? 0xFF1E3A6B : 0xFFBFD7FF));
-        LinearLayout bt = new LinearLayout(this);
-        bt.setOrientation(LinearLayout.VERTICAL);
-        bt.addView(text("Link copied", 12, PRIMARY, true));
+        banner.setPadding(dp(13), dp(11), dp(8), dp(11));
+        banner.setBackground(rect(dark ? 0xFF14284D : 0xFFEAF2FF, 13, dark ? 0xFF1E3A6B : 0xFFBFD7FF));
+        LinearLayout bannerCopy = new LinearLayout(this);
+        bannerCopy.setOrientation(LinearLayout.VERTICAL);
+        bannerCopy.addView(text("LINK DETECTED", 10, PRIMARY, true));
         bannerText = text("", 12, TXT, false);
         bannerText.setSingleLine(true);
-        bt.addView(bannerText);
-        banner.addView(bt, new LinearLayout.LayoutParams(0, -2, 1));
-        banner.addView(pill("Use", PRIMARY, true, v -> {
-            if (bannerUrl != null) { urlField.setText(bannerUrl); urlField.setSelection(bannerUrl.length()); lastClip = bannerUrl; }
+        bannerCopy.addView(bannerText);
+        banner.addView(bannerCopy, new LinearLayout.LayoutParams(0, -2, 1));
+        banner.addView(pill("Use link", PRIMARY, true, v -> {
+            if (bannerUrl != null) {
+                urlField.setText(bannerUrl);
+                urlField.setSelection(bannerUrl.length());
+                lastClip = bannerUrl;
+            }
             banner.setVisibility(View.GONE);
         }));
-        banner.addView(pill("✕", SUB, false, v -> { if (bannerUrl != null) lastClip = bannerUrl; banner.setVisibility(View.GONE); }));
+        banner.addView(pill("✕", SUB, false, v -> {
+            if (bannerUrl != null) lastClip = bannerUrl;
+            banner.setVisibility(View.GONE);
+        }));
         banner.setVisibility(View.GONE);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2);
-        bp.topMargin = dp(10);
+        bp.topMargin = dp(12);
         body.addView(banner, bp);
 
-        // summary row
-        LinearLayout sr = new LinearLayout(this);
-        sr.setOrientation(LinearLayout.HORIZONTAL);
-        sr.setGravity(Gravity.CENTER_VERTICAL);
-        summary = text("Downloads", 14, TXT, true);
-        sr.addView(summary, new LinearLayout.LayoutParams(0, -2, 1));
-        clear = text("Clear finished", 13, PRIMARY, true);
-        clear.setPadding(dp(8), dp(6), dp(8), dp(6));
+        // Downloads list
+        LinearLayout downloadsHeader = new LinearLayout(this);
+        downloadsHeader.setOrientation(LinearLayout.HORIZONTAL);
+        downloadsHeader.setGravity(Gravity.CENTER_VERTICAL);
+        summary = text("YOUR DOWNLOADS", 12, TXT, true);
+        summary.setLetterSpacing(0.08f);
+        downloadsHeader.addView(summary, new LinearLayout.LayoutParams(0, -2, 1));
+        clear = text("Clear finished", 12, PRIMARY, true);
+        clear.setPadding(dp(8), dp(8), dp(2), dp(8));
         clear.setOnClickListener(v -> clearFinished());
-        sr.addView(clear);
-        LinearLayout.LayoutParams srp = new LinearLayout.LayoutParams(-1, -2);
-        srp.topMargin = dp(18);
-        srp.bottomMargin = dp(4);
-        body.addView(sr, srp);
+        downloadsHeader.addView(clear);
+        LinearLayout.LayoutParams dhp = new LinearLayout.LayoutParams(-1, -2);
+        dhp.topMargin = dp(22);
+        dhp.bottomMargin = dp(8);
+        body.addView(downloadsHeader, dhp);
 
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
         body.addView(list, new LinearLayout.LayoutParams(-1, -2));
 
-        empty = text("No downloads yet\nPaste a link above, or share one from your browser.", 13, SUB, false);
+        empty = text("Nothing downloading yet\nYour active and completed files will appear here.", 13, SUB, false);
         empty.setGravity(Gravity.CENTER);
-        empty.setPadding(dp(16), dp(36), dp(16), dp(36));
+        empty.setBackground(rect(CARD, 14, LINE));
+        empty.setPadding(dp(18), dp(28), dp(18), dp(28));
         body.addView(empty, new LinearLayout.LayoutParams(-1, -2));
+
+        root.addView(Nav.bar(this, Nav.HOME));
         return root;
     }
 

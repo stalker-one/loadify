@@ -295,8 +295,21 @@ public class YouTubeActivity extends Activity {
     private Ico ibtn(int kind, int color, View.OnClickListener l) {
         Ico i = new Ico(this, kind);
         i.color(color);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF252525);
+        bg.setCornerRadius(dp(12));
+        i.setBackground(bg);
+        i.setPadding(dp(10), dp(8), dp(10), dp(8));
         i.setOnClickListener(l);
-        i.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(40)));
+        i.setFocusable(true);
+        i.setMinimumWidth(dp(44));
+        i.setContentDescription(kind == Ico.DOWNLOAD ? "Download video" :
+                kind == Ico.HEADSET ? "Background audio" :
+                kind == Ico.PIP ? "Picture in picture" :
+                kind == Ico.REFRESH ? "Refresh YouTube" : "Back");
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(40));
+        lp.setMargins(dp(2), 0, dp(2), 0);
+        i.setLayoutParams(lp);
         return i;
     }
 

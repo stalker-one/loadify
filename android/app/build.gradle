@@ -7,7 +7,7 @@ def vcode = Integer.parseInt((project.findProperty('vc') ?: Long.toString(System
 
 android {
     namespace 'app.loadify.dm'
-    compileSdk 34
+    compileSdk 35
 
     defaultConfig {
         applicationId 'app.loadify.dm'
@@ -62,7 +62,9 @@ android {
 
 // libVLC: the VLC engine inside my own player, so every format (mkv, HEVC, AC3, DTS, flv, avi, ts…) plays here
 dependencies {
-    implementation 'org.videolan.android:libvlc-all:3.6.0'
+    // One in-app playback engine with FFmpeg software decoders; no external VLC app or libVLC runtime.
+    implementation 'androidx.media3:media3-exoplayer:1.8.0'
+    implementation 'io.github.anilbeesetti:nextlib-media3ext:1.8.0-0.9.0'
 }
 
 // The same download engine as the Windows app (yt-dlp), running inside the Android app.

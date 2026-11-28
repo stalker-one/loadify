@@ -777,7 +777,7 @@ public class DeviceFilesActivity extends Activity {
                 try {
                     if (m.uri != null) retriever.setDataSource(DeviceFilesActivity.this, m.uri);
                     else if (m.file != null) retriever.setDataSource(m.file.getAbsolutePath());
-                    bm = retriever.getFrameAtTime(1_000_000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                    bm = retriever.getScaledFrameAtTime(1_000_000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC, side, side);
                 } catch (Exception ignored) {
                 } finally {
                     try { retriever.release(); } catch (Exception ignored) { }

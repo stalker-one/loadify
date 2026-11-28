@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
     paths:
-      - 'android/**'
       - '.github/workflows/android-release.yml'
   workflow_dispatch:
 

@@ -214,8 +214,8 @@ public class YouTubeActivity extends Activity {
                 }
                 if (BgPlayService.MUTE.equals(a)) {
                     ytMuted = !ytMuted;
-                    try { if (bgMp != null) bgMp.setVolume(ytMuted ? 0f : 1f, ytMuted ? 0f : 1f); } catch (Exception ignored) { }
-                    wv.evaluateJavascript("var v=document.querySelector('video');if(v)v.muted=" + ytMuted, null);
+                    if (BgPlayService.isAudioActive()) BgPlayService.toggleAudioMute(this);
+                    else wv.evaluateJavascript("var v=document.querySelector('video');if(v)v.muted=" + ytMuted, null);
                     pushState();
                     return;
                 }
@@ -225,9 +225,9 @@ public class YouTubeActivity extends Activity {
                     pushState();
                     return;
                 }
-                if (nativeOn && bgMp != null) {
-                    try { if (bgMp.isPlaying()) bgMp.pause(); else bgMp.start(); } catch (Exception ignored) { }
-                    playing = bgMp.isPlaying();
+                if (BgPlayService.isAudioActive()) {
+                    BgPlayService.toggleAudio(this);
+                    playing = !playing;
                     BgPlayService.refresh(YouTubeActivity.this, pageTitle, playing);
                     return;
                 }
@@ -359,7 +359,6 @@ public class YouTubeActivity extends Activity {
     }
 
     // ---- background playback: the page's own player is unreliable with the screen off, so the sound moves to a native player ----
-    private MediaPlayer bgMp;
     private volatile boolean nativeOn, stopped, resolving;
     private volatile double lastPos;
     private String audioFor = "", audioUrl = "", audioHdr = "";
@@ -371,7 +370,7 @@ public class YouTubeActivity extends Activity {
         if (wv != null) {
             wv.evaluateJavascript("window.__bg=1", null);
         }
-        if (bgWanted() && playing && !nativeOn && !resolving) startNative();
+        if (bgWanted() && playing && !BgPlayService.isAudioActive() && !resolving) startNative();
     }
 
     @Override
@@ -379,7 +378,7 @@ public class YouTubeActivity extends Activity {
         super.onStart();
         stopped = false;
         if (wv != null) wv.evaluateJavascript("window.__bg=0", null);
-        if (nativeOn) stopNative(true);
+        if (BgPlayService.isAudioActive()) stopNative(true);
     }
 
     private volatile boolean prefetching;
@@ -434,41 +433,31 @@ public class YouTubeActivity extends Activity {
 
     private void beginNative(double pos) {
         resolving = false;
-        if (!stopped || nativeOn || isInPictureInPictureMode()) return; // user came back / mini window is showing the video
+        if (!stopped || BgPlayService.isAudioActive() || isInPictureInPictureMode()) return;
         try {
-            bgMp = new MediaPlayer();
-            bgMp.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build());
             java.util.Map<String, String> hm = new java.util.HashMap<>();
-            for (String line : audioHdr.split("\n")) {
+            for (String line : audioHdr.split("\\n")) {
                 int i = line.indexOf(':');
                 if (i > 0) hm.put(line.substring(0, i).trim(), line.substring(i + 1).trim());
             }
-            bgMp.setDataSource(this, Uri.parse(audioUrl), hm);
-            bgMp.setOnPreparedListener(m -> {
-                if (!stopped) { try { m.release(); } catch (Exception ignored) { } bgMp = null; return; }
-                try { m.seekTo((int) (pos * 1000)); m.start(); } catch (Exception ignored) { }
-                nativeOn = true;
-                playing = true;
-                if (wv != null) wv.evaluateJavascript("(function(){var v=document.querySelector('video');if(v){window.__userPause=1;v.pause()}})()", null);
-                BgPlayService.refresh(this, pageTitle, true);
-            });
-            bgMp.setOnCompletionListener(m -> { nativeOn = false; playing = false; BgPlayService.refresh(this, pageTitle, false); });
-            bgMp.setOnErrorListener((m, w, e) -> { stopNative(false); return true; });
-            bgMp.prepareAsync();
+            BgPlayService.playAudio(this, audioUrl, hm, (long) (pos * 1000), pageTitle);
+            nativeOn = true;
+            playing = true;
+            if (wv != null) wv.evaluateJavascript("(function(){var v=document.querySelector('video');if(v)v.pause()})()", null);
         } catch (Exception e) {
-            stopNative(false);
+            nativeOn = false;
+            Toast.makeText(this, "Background audio could not start", Toast.LENGTH_LONG).show();
         }
     }
 
-    /** Back in the app (or the native player failed): hand playback back to the page at the same second. */
     private void stopNative(boolean resume) {
         double pos = lastPos;
-        boolean was = nativeOn && bgMp != null && bgMp.isPlaying();
-        try { if (bgMp != null) { pos = bgMp.getCurrentPosition() / 1000.0; bgMp.release(); } } catch (Exception ignored) { }
-        bgMp = null;
+        boolean was = BgPlayService.isAudioPlaying();
+        if (BgPlayService.isAudioActive()) pos = BgPlayService.audioPosition() / 1000.0;
+        BgPlayService.stopAudio(this);
         nativeOn = false;
         if (wv != null) {
-            final String js = "(function(){var v=document.querySelector('video');if(v){" + (resume ? "v.currentTime=" + pos + ";" : "") + "window.__userPause=" + (was || !resume ? 0 : 1) + ";" + (was || !resume ? "v.play();" : "") + "}})()";
+            final String js = "(function(){var v=document.querySelector('video');if(v){" + (resume ? "v.currentTime=" + pos + ";" : "") + (was && resume ? "v.play();" : "") + "}})()";
             wv.evaluateJavascript(js, null);
         }
     }
@@ -499,9 +488,8 @@ public class YouTubeActivity extends Activity {
     @Override
     protected void onDestroy() {
         try { unregisterReceiver(rx); } catch (Exception ignored) { }
-        try { if (bgMp != null) bgMp.release(); } catch (Exception ignored) { }
         nativeOn = false;
-        BgPlayService.stop(this);
+        if (!BgPlayService.isAudioActive()) BgPlayService.stop(this);
         if (wv != null) { ((ViewGroup) wv.getParent()).removeView(wv); wv.destroy(); wv = null; }
         super.onDestroy();
     }

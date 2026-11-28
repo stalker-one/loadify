@@ -623,12 +623,6 @@ public class PreviewActivity extends Activity {
     private final Runnable sleepRun = () -> { if (video != null) video.pause(); toast("Sleep timer: stopped"); finish(); };
 
     private void boostMenu() {
-        if (video != null && video.isExo()) {
-            final String[] n = {"100% normal", "150%", "200%", "300%"};
-            final int[] v = {100, 150, 200, 300};
-            new android.app.AlertDialog.Builder(this).setTitle("Volume boost").setItems(n, (d, i) -> { video.exoVolume(muted ? 0f : Math.min(1f, v[i] / 100f)); toast("Volume " + n[i]); }).show();
-            return;
-        }
         if (player == null && (video == null || video.getAudioSessionId() == 0)) return;
         final String[] n = {"Off", "+3 dB", "+6 dB", "+9 dB"};
         new android.app.AlertDialog.Builder(this).setTitle("Volume boost").setItems(n, (d, i) -> {
@@ -1014,7 +1008,7 @@ public class PreviewActivity extends Activity {
 
     private boolean exoMode;
 
-    /** Universal engine (libVLC) inside this same player: used whenever the phone's own decoder cannot play a file. */
+    /** Loadify's in-app Media3/FFmpeg compatibility decoder. */
     private void startExo(final String headers, final int startMs) {
         if (exoMode || webMode) return;
         exoMode = true;

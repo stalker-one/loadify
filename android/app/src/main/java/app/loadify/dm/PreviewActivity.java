@@ -962,7 +962,7 @@ public class PreviewActivity extends Activity {
         // Start the bundled VLC decoder immediately for containers that Android's
         // MediaPlayer frequently rejects or renders late (notably WebM/VP9/Opus).
         String fileName = title == null ? "" : title.toLowerCase(Locale.US);
-        if (!audio && fileName.matches(".*\\\\.(webm|mkv|avi|flv|ts|wmv|mpg|mpeg|ogv|m2ts)$")) {
+        if (!audio && fileName.matches(".*\\.(webm|mkv|avi|flv|ts|wmv|mpg|mpeg|ogv|m2ts|asf|3g2|3gp)$")) {
             startVlc(headers, 0);
             return;
         }

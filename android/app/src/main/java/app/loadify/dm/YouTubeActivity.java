@@ -214,7 +214,7 @@ public class YouTubeActivity extends Activity {
                 }
                 if (BgPlayService.MUTE.equals(a)) {
                     ytMuted = !ytMuted;
-                    if (BgPlayService.isAudioActive()) BgPlayService.toggleAudioMute(this);
+                    if (BgPlayService.isAudioActive()) BgPlayService.toggleAudioMute(YouTubeActivity.this);
                     else wv.evaluateJavascript("var v=document.querySelector('video');if(v)v.muted=" + ytMuted, null);
                     pushState();
                     return;
@@ -226,7 +226,7 @@ public class YouTubeActivity extends Activity {
                     return;
                 }
                 if (BgPlayService.isAudioActive()) {
-                    BgPlayService.toggleAudio(this);
+                    BgPlayService.toggleAudio(YouTubeActivity.this);
                     playing = !playing;
                     BgPlayService.refresh(YouTubeActivity.this, pageTitle, playing);
                     return;

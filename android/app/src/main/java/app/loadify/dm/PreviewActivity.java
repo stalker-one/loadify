@@ -959,6 +959,13 @@ public class PreviewActivity extends Activity {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER);
         stage.addView(video, 0, lp);
         attachControls(audio);
+        // Start the bundled VLC decoder immediately for containers that Android's
+        // MediaPlayer frequently rejects or renders late (notably WebM/VP9/Opus).
+        String fileName = title == null ? "" : title.toLowerCase(Locale.US);
+        if (!audio && fileName.matches(".*\\\\.(webm|mkv|avi|flv|ts|wmv|mpg|mpeg|ogv|m2ts)$")) {
+            startVlc(headers, 0);
+            return;
+        }
         video.setOnPreparedListener(mp -> {
             player = mp;
             vlcMode = false;

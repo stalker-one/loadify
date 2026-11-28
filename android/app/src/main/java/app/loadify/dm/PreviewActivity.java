@@ -952,10 +952,9 @@ public class PreviewActivity extends Activity {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER);
         stage.addView(video, 0, lp);
         attachControls(audio);
-        // Start the bundled VLC decoder immediately for containers that Android's
-        // MediaPlayer frequently rejects or renders late (notably WebM/VP9/Opus).
-        String fileName = title == null ? "" : title.toLowerCase(Locale.US);
-        if (!audio && fileName.matches(".*\\.(webm|mkv|avi|flv|ts|wmv|mpg|mpeg|ogv|m2ts|asf|3g2|3gp)$")) {
+        // Use one playback engine for every video. Mixing Android MediaPlayer and
+        // Media3 caused codec-dependent stalls and delayed decoder hand-offs.
+        if (!audio) {
             startExo(headers, 0);
             return;
         }
@@ -1064,7 +1063,11 @@ public class PreviewActivity extends Activity {
                 runOnUiThread(() -> {
                     message.setVisibility(View.GONE);
                     video.stopPlayback();
-                    video.setVideoPath(f.getAbsolutePath());
+                    // Keep cached playback on Media3 too; never fall back to the
+                    // platform decoder after a successful compatibility download.
+                    uri = Uri.fromFile(f).toString();
+                    exoMode = false;
+                    startExo(null, 0);
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> say("This file cannot be previewed (" + e.getMessage() + ").\nTap \"Open with…\" or download it."));

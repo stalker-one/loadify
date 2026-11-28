@@ -38,19 +38,12 @@ jobs:
           gradle-version: '8.11.1'
 
       - name: Build release APK
-        env:
-          LOADIFY_KEYSTORE_PASSWORD: ${{ secrets.LOADIFY_KEYSTORE_PASSWORD }}
-          LOADIFY_KEY_PASSWORD: ${{ secrets.LOADIFY_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [ -z "$LOADIFY_KEYSTORE_PASSWORD" ] || [ -z "$LOADIFY_KEY_PASSWORD" ]; then
-            echo "::error::Add LOADIFY_KEYSTORE_PASSWORD and LOADIFY_KEY_PASSWORD in repository Actions secrets."
-            exit 1
-          fi
           VC=$(( $(date +%s) / 60 ))
           VERSION=$(grep -o "versionName '[^']*'" android/app/build.gradle | cut -d"'" -f2)
           echo "{\"versionCode\":$VC,\"versionName\":\"$VERSION\",\"release\":\"$TAG\"}" > android-version.json
-          gradle -p android assembleRelease -Pvc=$VC -PloadifyStorePassword="$LOADIFY_KEYSTORE_PASSWORD" -PloadifyKeyPassword="$LOADIFY_KEY_PASSWORD" --no-daemon
+          gradle -p android assembleRelease -Pvc=$VC --no-daemon
 
       - name: Verify final APK
         run: |

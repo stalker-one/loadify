@@ -44,8 +44,6 @@ public class YouTubeActivity extends Activity {
     private static final String MOBILE_UA = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36";
     private static final String[] BLOCK_HOSTS = {"doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.", "google-analytics.com",
             "googletagmanager.com", "googletagservices.com", "2mdn.net", "imasdk.googleapis.com", "ads.youtube.com", "static.doubleclick.net"};
-    private static final String[] BLOCK_PATHS = {"/pagead/", "/api/stats/ads", "/ptracking", "/get_midroll_info", "/youtubei/v1/player/ad_break", "ad_break", "/api/stats/atr",
-            "/pagead/viewthroughconversion", "adformat=", "&ad_type=", "/ads/ga-audiences"};
 
     private static final String JS = "(function(){if(window.__idm)return;window.__idm=1;"
             + "var st=document.createElement('style');st.textContent="
@@ -57,23 +55,16 @@ public class YouTubeActivity extends Activity {
             + "html.idm-pip .ytp-chrome-top,html.idm-pip .ytp-chrome-bottom,html.idm-pip .ytp-gradient-top,html.idm-pip .ytp-gradient-bottom,html.idm-pip .ytp-pause-overlay,html.idm-pip .ytp-ce-element,html.idm-pip .ytp-cued-thumbnail-overlay,html.idm-pip .player-controls-background-container,html.idm-pip .player-controls-content,html.idm-pip .ytp-overlays-container,html.idm-pip .ytp-spinner,html.idm-pip .ytp-bezel,html.idm-pip .ytp-autonav-endscreen,html.idm-pip .ytp-endscreen-content,html.idm-pip [class*=player-controls]{display:none!important}"
             + "document.documentElement.appendChild(st);"
             // the page believes it is always visible, so it never pauses in the background
-            + "try{Object.defineProperty(document,'hidden',{get:function(){return false}});Object.defineProperty(document,'visibilityState',{get:function(){return 'visible'}});}catch(e){}"
-            + "try{Object.defineProperty(document,'webkitHidden',{get:function(){return false}});Object.defineProperty(document,'webkitVisibilityState',{get:function(){return 'visible'}});document.hasFocus=function(){return true};}catch(e){}"
-            + "['visibilitychange','webkitvisibilitychange','blur','freeze','pause'].forEach(function(n){document.addEventListener(n,function(e){if(n==='pause'&&e.target&&e.target.tagName==='VIDEO'){if((Date.now()-(window.__lt||0))<1500){window.__userPause=1;return}if((window.__bg||window.__pip)&&!window.__userPause&&window.__wasPlaying){setTimeout(function(){try{e.target.play()}catch(x){}},50)}return}if(n==='blur'&&e.target!==document&&e.target!==window)return;e.stopImmediatePropagation()},true)});"
-            + "window.addEventListener('blur',function(e){if(e.target===window)e.stopImmediatePropagation()},true);"
-            + "window.addEventListener('pagehide',function(e){e.stopImmediatePropagation()},true);"
-            + "['touchstart','mousedown','click'].forEach(function(n){window.addEventListener(n,function(){window.__lt=Date.now()},true)});"
-            + "document.addEventListener('play',function(e){if(e.target&&e.target.tagName==='VIDEO')window.__userPause=0},true);"
             + "function q(s){return document.querySelector(s)}"
             + "function tick(){try{var p=q('.html5-video-player'),v=q('video.html5-main-video')||q('video');"
             + "var ad=p&&(p.classList.contains('ad-showing')||p.classList.contains('ad-interrupting')||q('.ytp-ad-player-overlay,.ytp-ad-text'));"
-            + "if(ad&&v){v.muted=true;if(isFinite(v.duration)&&v.duration>0){v.currentTime=v.duration}v.playbackRate=16;window.__adSeen=1}"
+            + "if(ad&&v){window.__adSeen=1}else if(v&&window.__adSeen){window.__adSeen=0}"
             + "else if(v&&window.__adSeen){v.muted=false;v.playbackRate=1;window.__adSeen=0}"
             + "var sk=q('.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad button,button[class*=skip-ad]');if(sk)sk.click();"
             + "var cl=q('.ytp-ad-overlay-close-button,.ytp-ad-overlay-close-container');if(cl)cl.click();"
             + "var dd=q('ytm-upsell-dialog-renderer button,ytm-mealbar-promo-renderer button[aria-label*=\"ismiss\"],ytm-mealbar-promo-renderer .mealbar-promo-renderer-dismiss-button button,tp-yt-paper-dialog #dismiss-button button,.ytm-confirm-dialog-renderer button');"
             + "if(dd&&!/Sign in|Subscribe/i.test(dd.textContent||''))dd.click();"
-            + "if(v){if(!v.paused)window.__wasPlaying=1;if((window.__bg||window.__pip)&&v.paused&&window.__wasPlaying&&!window.__userPause&&!v.ended)v.play()}"
+            + "if(v){window.__wasPlaying=!v.paused&&!v.ended}"
             + "if(window.IDMYT&&v){IDMYT.state(!v.paused&&!v.ended,v.videoWidth||0,v.videoHeight||0);IDMYT.pos(v.currentTime||0)}}catch(e){}}"
             + "setInterval(tick,1000);})();";
 
@@ -200,7 +191,7 @@ public class YouTubeActivity extends Activity {
                 boolean block = false;
                 for (String h : BLOCK_HOSTS) if (host.contains(h)) { block = true; break; }
                 if (!block && (host.contains("youtube.com") || host.contains("googlevideo.com"))) {
-                    for (String p : BLOCK_PATHS) if (u.contains(p)) { block = true; break; }
+
                 }
                 return block ? new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0])) : null;
             }

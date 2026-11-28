@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'android/**'
       - '.github/workflows/android-release.yml'
   workflow_dispatch:
 
@@ -56,14 +57,14 @@ jobs:
           body: |
             ## What's new in this Android update
 
-            - Reduced VLC playback latency and enabled late-frame dropping / frame skipping so playback is less likely to build up delay.
-            - Route WebM, MKV, AVI, FLV, TS, WMV, MPG, MPEG, OGV and M2TS directly to the bundled VLC engine instead of waiting for the Android decoder to fail.
-            - Generate video thumbnails directly from media content URIs when Android's thumbnail provider returns a blank image, including a fallback for WebM and other less common containers.
-            - Preserve the YouTube PiP play/pause action when entering the floating mini-player.
-            - Includes the redesigned Loadify home screen and adaptive launcher icon from the previous Android update.
-            - Keeps existing download, playlist, subtitle, audio-track and player controls.
+            - Fixed video-format auto-detection so WebM, MKV, AVI, FLV, TS, WMV, MPG, MPEG, OGV, M2TS, ASF, 3G2 and 3GP reliably start with the bundled VLC engine when needed.
+            - Tuned VLC buffering for lower startup delay and removed an unsupported frame-skip option; late-frame dropping remains enabled to help playback recover when decoding falls behind.
+            - Added a frame-extraction fallback in Downloads > Files when Android's thumbnail provider returns no video thumbnail, including WebM where the device decoder supports it.
+            - Reduced YouTube WebView work during PiP by removing forced-visible view overrides, repeated PiP DOM rewrites, and excessive polling.
+            - Updated the in-app updater to check only the latest stable release, show its release notes, and report HTTP/rate-limit errors.
+            - Existing downloads, playlists, subtitles, audio tracks and player controls are retained.
 
-            Codec support still depends on the device, file, and decoder build. The website is unchanged; this is an Android-only release.
+            Codec availability still depends on the video codec and device decoder. YouTube playback and PiP also depend on YouTube/WebView and Android behavior. Android-only update; the website is unchanged.
           files: |
             Loadify.apk
             android-version.json

@@ -54,15 +54,8 @@ public class YouTubeActivity extends Activity {
             + "ytm-brand-video-singleton-renderer,ytm-rich-item-renderer:has(ytm-ad-slot-renderer),.ytp-ad-overlay-container,.ytp-ad-module,.video-ads,#player-ads,"
             + "ytm-pivot-bar-item-renderer:has(a[href*=\"/premium\"]),.ytm-open-app-banner,.open-app-banner,ytm-app-banner-renderer,ytm-consent-bump-v2-renderer{display:none!important}"
             + "html.idm-pip video{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;z-index:2147483647!important;background:#000!important;object-fit:contain!important}"
-            + "html.idm-pip body *{contain:none!important;transform:none!important;filter:none!important}"
-            + "html.idm-pip body{overflow:hidden!important}"
             + "html.idm-pip .ytp-chrome-top,html.idm-pip .ytp-chrome-bottom,html.idm-pip .ytp-gradient-top,html.idm-pip .ytp-gradient-bottom,html.idm-pip .ytp-pause-overlay,html.idm-pip .ytp-ce-element,html.idm-pip .ytp-cued-thumbnail-overlay,html.idm-pip .player-controls-background-container,html.idm-pip .player-controls-content,html.idm-pip .ytp-overlays-container,html.idm-pip .ytp-spinner,html.idm-pip .ytp-bezel,html.idm-pip .ytp-autonav-endscreen,html.idm-pip .ytp-endscreen-content,html.idm-pip [class*=player-controls]{display:none!important}"
-            + "html.idm-pip body>*{visibility:hidden!important}html.idm-pip video{visibility:visible!important}"
-            + "@media (max-height:320px) and (max-width:600px){html video{position:fixed!important;top:0!important;left:0!important;width:100vw!important;height:100vh!important;z-index:2147483647!important;background:#000!important;object-fit:contain!important}"
-            + "html body *{contain:none!important;transform:none!important;filter:none!important}"
-            + "html body{overflow:hidden!important}"
-            + "html .ytp-chrome-top,html .ytp-chrome-bottom,html .ytp-gradient-top,html .ytp-gradient-bottom,html .ytp-pause-overlay,html .ytp-ce-element,html .ytp-cued-thumbnail-overlay,html .player-controls-background-container,html .player-controls-content,html .ytp-overlays-container,html .ytp-spinner,html .ytp-bezel,html .ytp-autonav-endscreen,html .ytp-endscreen-content,html [class*=player-controls]{display:none!important}"
-            + "html body>*{visibility:hidden!important}html video{visibility:visible!important}}';"
+"
             + "document.documentElement.appendChild(st);"
             // the page believes it is always visible, so it never pauses in the background
             + "try{Object.defineProperty(document,'hidden',{get:function(){return false}});Object.defineProperty(document,'visibilityState',{get:function(){return 'visible'}});}catch(e){}"
@@ -83,7 +76,7 @@ public class YouTubeActivity extends Activity {
             + "if(dd&&!/Sign in|Subscribe/i.test(dd.textContent||''))dd.click();"
             + "if(v){if(!v.paused)window.__wasPlaying=1;if((window.__bg||window.__pip)&&v.paused&&window.__wasPlaying&&!window.__userPause&&!v.ended)v.play()}"
             + "if(window.IDMYT&&v){IDMYT.state(!v.paused&&!v.ended,v.videoWidth||0,v.videoHeight||0);IDMYT.pos(v.currentTime||0)}}catch(e){}}"
-            + "setInterval(tick,350);})();";
+            + "setInterval(tick,1000);})();";
 
     private WebView wv;
     private TextView titleView;
@@ -131,11 +124,7 @@ public class YouTubeActivity extends Activity {
         root.addView(bar, new LinearLayout.LayoutParams(-1, dp(2)));
 
         // a WebView that never believes it is hidden: that is what keeps YouTube playing with the screen off
-        wv = new WebView(this) {
-            @Override protected void onWindowVisibilityChanged(int v) { super.onWindowVisibilityChanged(View.VISIBLE); }
-
-            @Override protected void onVisibilityChanged(View changed, int v) { super.onVisibilityChanged(changed, View.VISIBLE); }
-        };
+        wv = new WebView(this);
         root.addView(wv, new LinearLayout.LayoutParams(-1, 0, 1));
         setContentView(root);
 
@@ -512,8 +501,6 @@ public class YouTubeActivity extends Activity {
         if (!inPip) { ytMode = "audio"; pushState(); }
         final String js = "window.__pip=" + (inPip ? 1 : 0) + ";window.__userPause=0;document.documentElement.classList." + (inPip ? "add" : "remove") + "('idm-pip');window.dispatchEvent(new Event('resize'));var v=document.querySelector('video');if(v&&" + inPip + "&&v.paused&&!window.__userPause)v.play()";
         wv.evaluateJavascript(js, null);
-        wv.postDelayed(() -> { if (wv != null) wv.evaluateJavascript(js, null); }, 400);
-        wv.postDelayed(() -> { if (wv != null) wv.evaluateJavascript(js, null); }, 1200);
     }
 
     @Override

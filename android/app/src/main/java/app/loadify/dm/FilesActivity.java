@@ -243,10 +243,20 @@ public class FilesActivity extends Activity {
         r.addView(th, new LinearLayout.LayoutParams(dp(56), dp(56)));
         if (f.cat == 0 || f.cat == 2) {
             pool.execute(() -> {
-                try {
-                    final Bitmap bm = getContentResolver().loadThumbnail(f.uri, new Size(160, 160), null);
-                    runOnUiThread(() -> th.setImageBitmap(bm));
-                } catch (Exception ignored) { }
+                Bitmap bm = null;
+                try { bm = getContentResolver().loadThumbnail(f.uri, new Size(160, 160), null); }
+                catch (Exception ignored) { }
+                if (bm == null && f.cat == 0) {
+                    android.media.MediaMetadataRetriever mr = new android.media.MediaMetadataRetriever();
+                    try {
+                        mr.setDataSource(FilesActivity.this, f.uri);
+                        bm = mr.getFrameAtTime(1_000_000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                        if (bm != null) bm = Bitmap.createScaledBitmap(bm, 160, Math.max(1, (int)(160f * bm.getHeight() / bm.getWidth())), true);
+                    } catch (Exception ignored) { }
+                    finally { try { mr.release(); } catch (Exception ignored) { } }
+                }
+                final Bitmap result = bm;
+                if (result != null) runOnUiThread(() -> th.setImageBitmap(result));
             });
         } else {
             th.setImageDrawable(null);

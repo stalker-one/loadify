@@ -1,0 +1,74 @@
+name: Android Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - '.github/workflows/android-release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  TAG: v0.2.0
+
+jobs:
+  android:
+    name: Build and publish Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build release APK
+        run: |
+          VC=$(( $(date +%s) / 60 ))
+          VERSION=$(grep -o "versionName '[^']*'" android/app/build.gradle | cut -d"'" -f2)
+          echo "{\"versionCode\":$VC,\"versionName\":\"$VERSION\",\"release\":\"$TAG\"}" > android-version.json
+          gradle -p android assembleRelease -Pvc=$VC --no-daemon
+
+      - name: Verify APK
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Loadify.apk
+          unzip -tq Loadify.apk
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --verbose --print-certs Loadify.apk
+          ls -lh Loadify.apk
+          sha256sum Loadify.apk
+
+      - name: Publish Android release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: Loadify Android ${{ env.TAG }}
+          body: |
+            ## What's new in this Android update
+
+            - Redesigned the home screen with a new Loadify blue gradient hero header and clearer branding.
+            - Added the headline “Your downloads. At full speed.” and a live download-speed display.
+            - Refined the URL entry area with clearer Paste and Clear actions.
+            - Made Start download the primary action.
+            - Added quick access to Link Details, Batch Links, and Browser.
+            - Grouped advanced download settings into a collapsible section.
+            - Improved the connection selector and download-list presentation.
+            - Added a refreshed adaptive launcher icon with a white download arrow and tray.
+            - Preserved the existing download engine and core download actions.
+
+            The website is unchanged. This release contains the Android app update.
+          files: |
+            Loadify.apk
+            android-version.json
+          generate_release_notes: false

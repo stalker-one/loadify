@@ -352,7 +352,9 @@ public class YouTubeActivity extends Activity {
             // style the page for the small window BEFORE it shrinks: no flash of YouTube controls, no waiting for the callback
             wv.evaluateJavascript("window.__pip=1;window.__userPause=0;document.documentElement.classList.add('idm-pip');var v=document.querySelector('video');if(v&&v.paused)v.play()", null);
             pipParams();
-            enterPictureInPictureMode(new PictureInPictureParams.Builder().setAspectRatio(new Rational(Math.max(1, Math.min(vw, vh * 2)), Math.max(1, vh))).build());
+            // pipParams() already supplies the media play/pause RemoteAction; use those
+            // params rather than replacing them with an actions-free builder.
+            enterPictureInPictureMode();
         } catch (Exception e) {
             Toast.makeText(this, "Allow picture-in-picture for this app in Android settings", Toast.LENGTH_LONG).show();
         }

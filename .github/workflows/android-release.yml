@@ -11,6 +11,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: loadify-android-release
+  cancel-in-progress: true
+
 env:
   TAG: v0.3.0
 
@@ -57,14 +61,16 @@ jobs:
           body: |
             ## What's new in this Android update
 
-            - Fixed video-format auto-detection so WebM, MKV, AVI, FLV, TS, WMV, MPG, MPEG, OGV, M2TS, ASF, 3G2 and 3GP reliably start with the bundled VLC engine when needed.
-            - Tuned VLC buffering for lower startup delay and removed an unsupported frame-skip option; late-frame dropping remains enabled to help playback recover when decoding falls behind.
-            - Added a frame-extraction fallback in Downloads > Files when Android's thumbnail provider returns no video thumbnail, including WebM where the device decoder supports it.
-            - Reduced YouTube WebView work during PiP by removing forced-visible view overrides, repeated PiP DOM rewrites, and excessive polling.
-            - Updated the in-app updater to check only the latest stable release, show its release notes, and report HTTP/rate-limit errors.
-            - Existing downloads, playlists, subtitles, audio tracks and player controls are retained.
+            - Replaced the bundled VLC engine with Loadify's own in-app Media3 player and FFmpeg software decoders. No VLC runtime or external VLC app is used.
+            - Expanded software decoding for H.264, HEVC, VP8 and VP9 video, plus Opus, Vorbis, FLAC, ALAC, MP3, AAC, AC-3, E-AC-3, DTS/DCA, MLP and TrueHD audio.
+            - Kept the existing Loadify player interface, playback speed, audio-track selection, subtitles, seeking, playlist and picture-in-picture controls.
+            - Added FFmpeg-backed video-frame thumbnails when Android's thumbnail provider cannot decode a downloaded video, including many WebM files.
+            - Moved YouTube background audio playback into the foreground media service so audio is owned by the service instead of the Activity.
+            - Removed WebView visibility spoofing and forced playback retries that could interfere with YouTube PiP and normal pause/resume behavior.
+            - Kept ad filtering for known ad hosts, promoted content and skippable in-player ad controls. YouTube can still deliver server-side/in-stream ads that an embedded WebView cannot reliably remove.
+            - The in-app updater checks the latest stable release and displays this release's notes.
 
-            Codec availability still depends on the video codec and device decoder. YouTube playback and PiP also depend on YouTube/WebView and Android behavior. Android-only update; the website is unchanged.
+            **Compatibility note:** supported containers and codecs depend on the media file and device. The FFmpeg decoders substantially expand codec coverage, but no Android player can guarantee every file extension, DRM stream or malformed file. Android-only update; the website is unchanged.
           files: |
             Loadify.apk
             android-version.json

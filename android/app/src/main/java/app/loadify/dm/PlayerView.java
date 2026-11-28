@@ -3,6 +3,7 @@ package app.loadify.dm;
 import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
+import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
@@ -34,6 +35,7 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
     private ExoPlayer exo;
     private boolean prepared, surfaceReady, exoOn;
     private int vw, vh, seekAfter = -1, mode;
+    private volatile int durationHintMs;
     private Uri uri;
     private Map<String, String> headers;
     private String path;
@@ -111,6 +113,7 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
         try {
             releasePlayers();
             uri = u; headers = h; path = null;
+            readLocalDurationHint(u);
             onExoPrepared = ready; onExoError = error; onExoCompletion = complete;
             DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
                     .setAllowCrossProtocolRedirects(true);
@@ -257,8 +260,34 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
         if (exoOn) return exo != null && exo.isPlaying();
         try { return mp != null && prepared && mp.isPlaying(); } catch (Exception e) { return false; }
     }
+    private void readLocalDurationHint(Uri source) {
+        durationHintMs = 0;
+        if (source == null) return;
+        String scheme = source.getScheme();
+        if (!"file".equalsIgnoreCase(scheme) && !"content".equalsIgnoreCase(scheme)) return;
+        new Thread(() -> {
+            MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+            try {
+                retriever.setDataSource(getContext(), source);
+                String value = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+                if (value != null) {
+                    long parsed = Long.parseLong(value);
+                    if (parsed > 0 && parsed <= Integer.MAX_VALUE) durationHintMs = (int) parsed;
+                }
+            } catch (Exception ignored) {
+            } finally {
+                try { retriever.release(); } catch (Exception ignored) { }
+            }
+        }, "LoadifyDuration").start();
+    }
+
     public int getDuration() {
-        if (exoOn) return exo == null || exo.getDuration() == C.TIME_UNSET ? 0 : (int) exo.getDuration();
+        if (exoOn) {
+            if (exo == null) return durationHintMs;
+            long duration = exo.getDuration();
+            return duration == C.TIME_UNSET || duration <= 0
+                    ? durationHintMs : (int) Math.min(duration, Integer.MAX_VALUE);
+        }
         try { return mp != null && prepared ? mp.getDuration() : 0; } catch (Exception e) { return 0; }
     }
     public int getCurrentPosition() {

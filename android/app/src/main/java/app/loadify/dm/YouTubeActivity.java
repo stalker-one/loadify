@@ -42,8 +42,8 @@ import java.util.Locale;
  */
 public class YouTubeActivity extends Activity {
     private static final String MOBILE_UA = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36";
-    private static final String[] BLOCK_HOSTS = {"doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.", "google-analytics.com",
-            "googletagmanager.com", "googletagservices.com", "2mdn.net", "imasdk.googleapis.com", "ads.youtube.com", "static.doubleclick.net"};
+    private static final String[] BLOCK_HOSTS = {"doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.",
+            "googletagservices.com", "2mdn.net", "imasdk.googleapis.com", "ads.youtube.com", "static.doubleclick.net"};
 
     private static final String JS = "(function(){if(window.__idm)return;window.__idm=1;"
             + "var st=document.createElement('style');st.textContent="
@@ -196,11 +196,13 @@ public class YouTubeActivity extends Activity {
             }
 
             @Override public void onPageStarted(WebView v, String u, Bitmap f) {
-                v.evaluateJavascript(JS, null);
+                // Do not inject into a half-created document: the old script set its
+                // one-shot guard before documentElement existed, permanently skipping
+                // the ad filters and playback monitor for that page load.
             }
 
             @Override public void onPageFinished(WebView v, String u) {
-                v.evaluateJavascript(JS, null);
+                if (v == wv) v.evaluateJavascript(JS, null);
             }
         });
 

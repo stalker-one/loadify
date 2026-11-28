@@ -178,7 +178,7 @@ public class MainActivity extends Activity {
         GradientDrawable hero = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 new int[]{0xFF123B9A, 0xFF2563EB, 0xFF60A5FA});
-        hero.setCornerRadii(new float[]{0,0,0,0,0,0,dp(22),dp(22)});
+        hero.setCornerRadii(new float[]{0,0,0,0,dp(22),dp(22),dp(22),dp(22)});
         head.setBackground(hero);
 
         LinearLayout topLine = new LinearLayout(this);

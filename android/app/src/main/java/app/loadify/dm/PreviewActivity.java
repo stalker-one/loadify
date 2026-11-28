@@ -627,7 +627,7 @@ public class PreviewActivity extends Activity {
         final String[] n = {"Off", "+3 dB", "+6 dB", "+9 dB"};
         new android.app.AlertDialog.Builder(this).setTitle("Volume boost").setItems(n, (d, i) -> {
             try {
-                if (boost == null) boost = new android.media.audiofx.LoudnessEnhancer(player.getAudioSessionId());
+                if (boost == null) boost = new android.media.audiofx.LoudnessEnhancer(video != null ? video.getAudioSessionId() : player.getAudioSessionId());
                 boost.setTargetGain(i * 300);
                 boost.setEnabled(i > 0);
                 lit("fx", i > 0);
@@ -637,7 +637,7 @@ public class PreviewActivity extends Activity {
     }
 
     private void eqMenu() {
-        if (video != null && video.isExo()) { toast("Equalizer is available with the normal decoder"); return; }
+        
         if (player == null && (video == null || video.getAudioSessionId() == 0)) return;
         try {
             if (eq == null) eq = new android.media.audiofx.Equalizer(0, video != null ? video.getAudioSessionId() : player.getAudioSessionId());

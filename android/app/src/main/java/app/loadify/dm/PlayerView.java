@@ -193,6 +193,31 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
                     .setOverrideForType(new TrackSelectionOverride(group, Collections.singletonList(item.trackIndex))).build());
         }
     }
+    // Compatibility helpers used by the existing Loadify audio/subtitle menus.
+    public List<String> exoTracks(boolean audio, List<Integer> ids) {
+        List<TrackItem> tracks = exoTracks(audio);
+        List<String> names = new ArrayList<>();
+        ids.clear();
+        int selected = -1;
+        for (int i = 0; i < tracks.size(); i++) {
+            TrackItem t = tracks.get(i);
+            names.add(t.label);
+            ids.add(i);
+            if (t.selected) selected = i;
+        }
+        if (!audio) { names.add(0, "Off"); ids.add(0, -1); }
+        return names;
+    }
+    public int exoCurrentTrack(boolean audio) {
+        List<TrackItem> tracks = exoTracks(audio);
+        for (int i = 0; i < tracks.size(); i++) if (tracks.get(i).selected) return audio ? i : i + 1;
+        return -1;
+    }
+    public void exoSelect(boolean audio, int index) {
+        List<TrackItem> tracks = exoTracks(audio);
+        if (!audio && index == -1) { exoDisableText(); return; }
+        if (index >= 0 && index < tracks.size()) exoSelectTrack(tracks.get(index));
+    }
     public void exoDisableText() {
         if (exo != null) exo.setTrackSelectionParameters(exo.getTrackSelectionParameters().buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).clearOverridesOfType(C.TRACK_TYPE_TEXT).build());

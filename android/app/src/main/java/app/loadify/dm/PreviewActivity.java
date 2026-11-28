@@ -222,8 +222,8 @@ public class PreviewActivity extends Activity {
         hwBtn.setGravity(Gravity.CENTER);
         hwBtn.setOnClickListener(v -> {
             if (exoMode) { toast("Software decoder is already active"); return; }
-            new android.app.AlertDialog.Builder(this).setTitle("Decoder").setMessage("HW: the phone's hardware decoder (fast, battery friendly).\nSW: the built-in VLC engine. It plays every format (MKV, HEVC, AVI, FLV, AC3, DTS, WebM…) inside this player.")
-                    .setPositiveButton("Use SW", (d, w) -> startExo(getIntent().getStringExtra("headers"), video == null ? 0 : video.getCurrentPosition()))
+            new android.app.AlertDialog.Builder(this).setTitle("Decoder").setMessage("Hardware decoding is faster. Software decoding uses Loadify FFmpeg for additional formats including VP9, HEVC, Opus, AC3 and DTS.")
+                    .setPositiveButton("Use software decoder", (d, w) -> startExo(getIntent().getStringExtra("headers"), video == null ? 0 : video.getCurrentPosition()))
                     .setNegativeButton("Keep HW", null).show();
         });
         pipTop = hwBtn;
@@ -626,7 +626,7 @@ public class PreviewActivity extends Activity {
         if (video != null && video.isExo()) {
             final String[] n = {"100% normal", "150%", "200%", "300%"};
             final int[] v = {100, 150, 200, 300};
-            new android.app.AlertDialog.Builder(this).setTitle("Volume boost").setItems(n, (d, i) -> { video.exoVolume(muted ? 0 : v[i]); toast("Volume " + n[i]); }).show();
+            new android.app.AlertDialog.Builder(this).setTitle("Volume boost").setItems(n, (d, i) -> { video.exoVolume(muted ? 0f : Math.min(1f, v[i] / 100f)); toast("Volume " + n[i]); }).show();
             return;
         }
         if (player == null && (video == null || video.getAudioSessionId() == 0)) return;
@@ -1029,8 +1029,8 @@ public class PreviewActivity extends Activity {
             if (muted) video.exoVolume(0f);
             startBg();
             kick();
-        }, () -> { exoMode = false; webFallback(hdr, video.getCurrentPosition() / 1000); });
-        if (!ok) { exoMode = false; webFallback(hdr, startMs / 1000); }
+        }, () -> { exoMode = false; spinner.setVisibility(View.GONE); say("This video codec is not supported by the bundled FFmpeg decoder."); }, () -> { if (loop) { video.seekTo(0); video.start(); } else if (sleepAfter) finish(); else if (plUris != null && plUris.size() > 1 && (shuffle || plIdx < plUris.size() - 1)) step(1); });
+        if (!ok) { exoMode = false; spinner.setVisibility(View.GONE); say("Could not start the Loadify software decoder."); }
         else toast("Playing with Loadify software decoder");
     }
 

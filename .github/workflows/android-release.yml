@@ -12,7 +12,7 @@ permissions:
   contents: write
 
 env:
-  TAG: v0.2.0
+  TAG: v0.3.0
 
 jobs:
   android:
@@ -57,17 +57,14 @@ jobs:
           body: |
             ## What's new in this Android update
 
-            - Redesigned the home screen with a new Loadify blue gradient hero header and clearer branding.
-            - Added the headline “Your downloads. At full speed.” and a live download-speed display.
-            - Refined the URL entry area with clearer Paste and Clear actions.
-            - Made Start download the primary action.
-            - Added quick access to Link Details, Batch Links, and Browser.
-            - Grouped advanced download settings into a collapsible section.
-            - Improved the connection selector and download-list presentation.
-            - Added a refreshed adaptive launcher icon with a white download arrow and tray.
-            - Preserved the existing download engine and core download actions.
+            - Reduced VLC playback latency and enabled late-frame dropping / frame skipping so playback is less likely to build up delay.
+            - Route WebM, MKV, AVI, FLV, TS, WMV, MPG, MPEG, OGV and M2TS directly to the bundled VLC engine instead of waiting for the Android decoder to fail.
+            - Generate video thumbnails directly from media content URIs when Android's thumbnail provider returns a blank image, including a fallback for WebM and other less common containers.
+            - Preserve the YouTube PiP play/pause action when entering the floating mini-player.
+            - Includes the redesigned Loadify home screen and adaptive launcher icon from the previous Android update.
+            - Keeps existing download, playlist, subtitle, audio-track and player controls.
 
-            The website is unchanged. This release contains the Android app update.
+            Codec support still depends on the device, file, and decoder build. The website is unchanged; this is an Android-only release.
           files: |
             Loadify.apk
             android-version.json

@@ -298,7 +298,7 @@ public class PreviewActivity extends Activity {
         try { return new Locale(code).getDisplayLanguage(); } catch (Exception e) { return code; }
     }
 
-    private void vlcTrackMenu(final boolean audio) {
+    private void exoTrackMenu(final boolean audio) {
         final java.util.List<Integer> ids = new java.util.ArrayList<>();
         final java.util.List<String> names = video.exoTracks(audio, ids);
         if (!audio) { names.add("Add subtitle file…"); ids.add(-99); }
@@ -629,7 +629,7 @@ public class PreviewActivity extends Activity {
             new android.app.AlertDialog.Builder(this).setTitle("Volume boost").setItems(n, (d, i) -> { video.exoVolume(muted ? 0 : v[i]); toast("Volume " + n[i]); }).show();
             return;
         }
-        if (player == null) return;
+        if (player == null && (video == null || video.getAudioSessionId() == 0)) return;
         final String[] n = {"Off", "+3 dB", "+6 dB", "+9 dB"};
         new android.app.AlertDialog.Builder(this).setTitle("Volume boost").setItems(n, (d, i) -> {
             try {
@@ -644,9 +644,9 @@ public class PreviewActivity extends Activity {
 
     private void eqMenu() {
         if (video != null && video.isExo()) { toast("Equalizer is available with the normal decoder"); return; }
-        if (player == null) return;
+        if (player == null && (video == null || video.getAudioSessionId() == 0)) return;
         try {
-            if (eq == null) eq = new android.media.audiofx.Equalizer(0, player.getAudioSessionId());
+            if (eq == null) eq = new android.media.audiofx.Equalizer(0, video != null ? video.getAudioSessionId() : player.getAudioSessionId());
             final short np = eq.getNumberOfPresets();
             final String[] n = new String[np + 1];
             n[0] = "Off";
@@ -930,7 +930,7 @@ public class PreviewActivity extends Activity {
     protected void onDestroy() {
         progress.removeCallbacksAndMessages(null);
         if (video != null) video.stopPlayback();
-        if (webView != null) { try { webView.destroy(); } catch (Exception ignored) { } }
+        
         if (bgOn) { try { unregisterReceiver(rx); } catch (Exception ignored) { } BgPlayService.stop(this); }
         super.onDestroy();
     }

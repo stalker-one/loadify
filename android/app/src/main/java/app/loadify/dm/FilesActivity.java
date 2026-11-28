@@ -247,13 +247,16 @@ public class FilesActivity extends Activity {
                 try { bm = getContentResolver().loadThumbnail(f.uri, new Size(160, 160), null); }
                 catch (Exception ignored) { }
                 if (bm == null && f.cat == 0) {
-                    android.media.MediaMetadataRetriever mr = new android.media.MediaMetadataRetriever();
+                    io.github.anilbeesetti.nextlib.mediainfo.MediaThumbnailRetriever mr =
+                            new io.github.anilbeesetti.nextlib.mediainfo.MediaThumbnailRetriever();
                     try {
                         mr.setDataSource(FilesActivity.this, f.uri);
-                        bm = mr.getFrameAtTime(1_000_000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
-                        if (bm != null) bm = Bitmap.createScaledBitmap(bm, 160, Math.max(1, (int)(160f * bm.getHeight() / bm.getWidth())), true);
+                        bm = mr.getFrameAtTime(1_000_000L);
+                        if (bm == null) bm = mr.getFrameAtTime(0L);
+                        if (bm != null) bm = Bitmap.createScaledBitmap(bm, 160,
+                                Math.max(1, (int)(160f * bm.getHeight() / bm.getWidth())), true);
                     } catch (Exception ignored) { }
-                    finally { try { mr.release(); } catch (Exception ignored) { } }
+                    finally { try { mr.close(); } catch (Exception ignored) { } }
                 }
                 final Bitmap result = bm;
                 if (result != null) runOnUiThread(() -> th.setImageBitmap(result));

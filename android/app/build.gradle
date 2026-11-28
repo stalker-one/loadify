@@ -29,9 +29,11 @@ android {
             storePassword 'idmencodal'
             keyAlias 'idm'
             keyPassword 'idmencodal'
+            // Prefer the widely supported JAR + APK Signature Scheme v2 signatures.
+            // Some OEM installers report a V3-only APK as an invalid package.
             enableV1Signing true
             enableV2Signing true
-            enableV3Signing true
+            enableV3Signing false
         }
     }
     buildTypes {

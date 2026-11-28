@@ -769,11 +769,31 @@ public class DeviceFilesActivity extends Activity {
         final int side = Math.max(160, px);
         pool.execute(() -> {
             Bitmap bm = null;
-            try {
-                Size sz = new Size(side, side);
-                if (m.file != null) bm = m.kind == K_VIDEO ? ThumbnailUtils.createVideoThumbnail(m.file, sz, null) : ThumbnailUtils.createImageThumbnail(m.file, sz, null);
-                else bm = getContentResolver().loadThumbnail(m.uri, sz, null);
-            } catch (Exception ignored) { }
+            Size sz = new Size(side, side);
+            if (m.kind == K_VIDEO) {
+                // Some MediaStore providers return no thumbnail for WebM/Matroska files.
+                // Decode a representative frame directly from the content URI as a fallback.
+                android.media.MediaMetadataRetriever retriever = new android.media.MediaMetadataRetriever();
+                try {
+                    if (m.uri != null) retriever.setDataSource(DeviceFilesActivity.this, m.uri);
+                    else if (m.file != null) retriever.setDataSource(m.file.getAbsolutePath());
+                    bm = retriever.getFrameAtTime(1_000_000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                } catch (Exception ignored) {
+                } finally {
+                    try { retriever.release(); } catch (Exception ignored) { }
+                }
+                if (bm == null) {
+                    try {
+                        if (m.file != null) bm = ThumbnailUtils.createVideoThumbnail(m.file, sz, null);
+                        else if (m.uri != null) bm = getContentResolver().loadThumbnail(m.uri, sz, null);
+                    } catch (Exception ignored) { }
+                }
+            } else {
+                try {
+                    if (m.file != null) bm = ThumbnailUtils.createImageThumbnail(m.file, sz, null);
+                    else if (m.uri != null) bm = getContentResolver().loadThumbnail(m.uri, sz, null);
+                } catch (Exception ignored) { }
+            }
             if (bm != null) {
                 cache.put(key, bm);
                 final Bitmap fb = bm;

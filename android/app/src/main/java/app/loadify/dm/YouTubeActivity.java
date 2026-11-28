@@ -59,7 +59,6 @@ public class YouTubeActivity extends Activity {
             + "function tick(){try{var p=q('.html5-video-player'),v=q('video.html5-main-video')||q('video');"
             + "var ad=p&&(p.classList.contains('ad-showing')||p.classList.contains('ad-interrupting')||q('.ytp-ad-player-overlay,.ytp-ad-text'));"
             + "if(ad&&v){window.__adSeen=1}else if(v&&window.__adSeen){window.__adSeen=0}"
-            + "else if(v&&window.__adSeen){v.muted=false;v.playbackRate=1;window.__adSeen=0}"
             + "var sk=q('.ytp-skip-ad-button,.ytp-ad-skip-button,.ytp-ad-skip-button-modern,.ytp-skip-ad button,button[class*=skip-ad]');if(sk)sk.click();"
             + "var cl=q('.ytp-ad-overlay-close-button,.ytp-ad-overlay-close-container');if(cl)cl.click();"
             + "var dd=q('ytm-upsell-dialog-renderer button,ytm-mealbar-promo-renderer button[aria-label*=\"ismiss\"],ytm-mealbar-promo-renderer .mealbar-promo-renderer-dismiss-button button,tp-yt-paper-dialog #dismiss-button button,.ytm-confirm-dialog-renderer button');"
@@ -371,8 +370,6 @@ public class YouTubeActivity extends Activity {
         stopped = true;
         if (wv != null) {
             wv.evaluateJavascript("window.__bg=1", null);
-            wv.onResume();
-            wv.resumeTimers();
         }
         if (bgWanted() && playing && !nativeOn && !resolving) startNative();
     }
@@ -480,7 +477,7 @@ public class YouTubeActivity extends Activity {
     protected void onPause() {
         super.onPause();
         pipParams();
-        if (wv != null) { wv.onResume(); wv.resumeTimers(); } // never pause the page
+        // Let Android/WebView manage visibility normally; PiP and background audio use separate paths.
     }
 
     @Override
@@ -498,7 +495,6 @@ public class YouTubeActivity extends Activity {
         if (wv != null && wv.canGoBack()) wv.goBack(); else super.onBackPressed();
     }
 
-    // no onPause on the web view: that is what keeps the sound going when the screen turns off
 
     @Override
     protected void onDestroy() {

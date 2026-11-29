@@ -51,7 +51,6 @@ public class PreviewActivity extends Activity {
     private View pipTop;
     private LinearLayout topWrap, strip;
     private HorizontalScrollView stripScroll;
-    private TextView hwBtn;
     private boolean loop, shuffle, night, bgPlay = true;
     private int abState, abA, abB, aspect;
     private View nightView;
@@ -216,22 +215,12 @@ public class PreviewActivity extends Activity {
         ccTop = new Ico(this, Ico.CC);
         ccTop.setOnClickListener(v -> subMenu());
         bar.addView(ccTop, new LinearLayout.LayoutParams(dp(42), dp(40)));
-        hwBtn = new TextView(this);
-        hwBtn.setText("AUTO");
-        hwBtn.setTextColor(Color.WHITE);
-        hwBtn.setTypeface(Typeface.DEFAULT_BOLD);
-        hwBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        hwBtn.setGravity(Gravity.CENTER);
-        hwBtn.setOnClickListener(v -> {
-            String engine = playbackCoordinator == null ? "Preparing" : playbackCoordinator.getEngineName();
-            String report = "Active engine: " + engine + "\n\n"
-                    + PlaybackCapabilities.describe(this)
-                    + "\n\nLibVLC is Loadify's only playback engine. It manages hardware/software decoder selection, media formats, audio tracks, subtitles and network playback.";
-            new android.app.AlertDialog.Builder(this).setTitle("Playback diagnostics")
-                    .setMessage(report).setPositiveButton("OK", null).show();
-        });
-        pipTop = hwBtn;
-        bar.addView(hwBtn, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        // This control is Picture-in-Picture, not a decoder diagnostics shortcut.
+        Ico pipButton = new Ico(this, Ico.PIP);
+        pipButton.setContentDescription("Picture in picture");
+        pipButton.setOnClickListener(v -> goMiniWindow());
+        pipTop = pipButton;
+        bar.addView(pipButton, new LinearLayout.LayoutParams(dp(40), dp(40)));
         moreTop = new Ico(this, Ico.MORE);
         moreTop.setOnClickListener(v -> { stripScroll.setVisibility(stripScroll.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE); kick(); });
         bar.addView(moreTop, new LinearLayout.LayoutParams(dp(36), dp(40)));
@@ -1030,14 +1019,9 @@ public class PreviewActivity extends Activity {
         exoMode = true;
         player = null;
         spinner.setVisibility(View.VISIBLE);
-        if (hwBtn != null) hwBtn.setText("AUTO");
         if (playbackCoordinator == null) {
             playbackCoordinator = new PlaybackCoordinator(video);
-            playbackCoordinator.setListener((state, engine) -> {
-                if (hwBtn != null && state == PlaybackCoordinator.State.READY) {
-                    hwBtn.setText(video != null && video.isVlcActive() ? "VLC" : "AUTO");
-                }
-            });
+            playbackCoordinator.setListener((state, engine) -> { /* engine state is owned by the coordinator */ });
         }
         final String hdr = headers;
         PlaybackSource source = new PlaybackSource(Uri.parse(uri),

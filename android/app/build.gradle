@@ -65,6 +65,8 @@ android {
 dependencies {
     // One playback engine only: LibVLC handles demuxing, codecs, tracks and network streams.
     implementation 'org.videolan.android:libvlc-all:3.6.0'
+    // Used only by FilesActivity for local media thumbnail/metadata extraction; not a playback engine.
+    implementation 'io.github.anilbeesetti:nextlib-mediainfo:1.9.3-0.12.0'
 }
 
 // The same download engine as the Windows app (yt-dlp), running inside the Android app.

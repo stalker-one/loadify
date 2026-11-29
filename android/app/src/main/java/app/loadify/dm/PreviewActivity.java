@@ -217,16 +217,18 @@ public class PreviewActivity extends Activity {
         ccTop.setOnClickListener(v -> subMenu());
         bar.addView(ccTop, new LinearLayout.LayoutParams(dp(42), dp(40)));
         hwBtn = new TextView(this);
-        hwBtn.setText("HW");
+        hwBtn.setText("AUTO");
         hwBtn.setTextColor(Color.WHITE);
         hwBtn.setTypeface(Typeface.DEFAULT_BOLD);
         hwBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         hwBtn.setGravity(Gravity.CENTER);
         hwBtn.setOnClickListener(v -> {
-            if (exoMode) { toast("Software decoder is already active"); return; }
-            new android.app.AlertDialog.Builder(this).setTitle("Decoder").setMessage("Hardware decoding is faster. Software decoding uses Loadify FFmpeg for additional formats including VP9, HEVC, Opus, AC3 and DTS.")
-                    .setPositiveButton("Use software decoder", (d, w) -> startExo(getIntent().getStringExtra("headers"), video == null ? 0 : video.getCurrentPosition()))
-                    .setNegativeButton("Keep HW", null).show();
+            String engine = playbackCoordinator == null ? "Preparing" : playbackCoordinator.getEngineName();
+            String report = "Active engine: " + engine + "\n\n"
+                    + PlaybackCapabilities.describe(this)
+                    + "\n\nMedia3 prefers Android platform decoders and uses the bundled FFmpeg extension when a compatible software decoder is available. LibVLC is the final fallback.";
+            new android.app.AlertDialog.Builder(this).setTitle("Playback diagnostics")
+                    .setMessage(report).setPositiveButton("OK", null).show();
         });
         pipTop = hwBtn;
         bar.addView(hwBtn, new LinearLayout.LayoutParams(dp(40), dp(40)));

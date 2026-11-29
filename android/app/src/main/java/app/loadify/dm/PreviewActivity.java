@@ -95,6 +95,7 @@ public class PreviewActivity extends Activity {
         muted = m;
         try { if (video != null) video.setVolume(muted ? 0f : 1f, muted ? 0f : 1f); } catch (Exception ignored) { }
         lit("mute", muted);
+        if (muteBtn != null) muteBtn.setText(" " + (muted ? "Sound" : "Mute"));
         pushState();
     }
 
@@ -911,6 +912,28 @@ public class PreviewActivity extends Activity {
         speedBtn = new TextView(this);
         muteBtn = new Ico(this, Ico.VOL);
         panel.addView(r);
+
+        // Fast-access controls stay in the playback panel so common actions
+        // are reachable without opening the overflow strip.
+        LinearLayout quick = new LinearLayout(this);
+        quick.setGravity(Gravity.CENTER);
+        quick.setOrientation(LinearLayout.HORIZONTAL);
+        quick.setPadding(0, dp(8), 0, 0);
+        speedBtn = pill(Ico.SPEED, "1×", v -> {
+            final String[] labels = {"0.5×", "0.75×", "1×  normal", "1.25×", "1.5×", "2×"};
+            final float[] rates = {0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f};
+            new android.app.AlertDialog.Builder(this).setTitle("Playback speed")
+                    .setItems(labels, (d, i) -> { setSpeed(rates[i]); toast("Speed " + rates[i] + "×"); }).show();
+        });
+        muteBtn = pill(Ico.VOL, "Mute", v -> setMuted(!muted));
+        TextView tracksQuick = pill(Ico.TRACKS, "Audio", v -> audioMenu());
+        TextView subsQuick = pill(Ico.CC, "Subs", v -> subMenu());
+        for (TextView action : new TextView[]{speedBtn, muteBtn, tracksQuick, subsQuick}) {
+            LinearLayout.LayoutParams quickLp = new LinearLayout.LayoutParams(0, dp(34), 1f);
+            quickLp.setMargins(dp(3), 0, dp(3), 0);
+            quick.addView(action, quickLp);
+        }
+        panel.addView(quick);
         stage.addView(panel, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
 
         unlockBtn = new Ico(this, Ico.LOCK);

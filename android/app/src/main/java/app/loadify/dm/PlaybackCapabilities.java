@@ -42,7 +42,7 @@ public final class PlaybackCapabilities {
         out.append("Device: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL)
                 .append("\nAndroid: ").append(Build.VERSION.RELEASE)
                 .append("\nHDR display: ").append(supportsHdrDisplay(context) ? "supported" : "not reported")
-                .append("\nHardware video decoders:");
+                .append("\nAvailable video decoder MIME types:");
         for (String mime : codecs) out.append("\n• ").append(mime);
         return out.toString();
     }

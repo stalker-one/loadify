@@ -46,6 +46,7 @@ public class PreviewActivity extends Activity {
     private ProgressBar spinner;
     private TextView message;
     private PlayerView video;
+    private PlaybackCoordinator playbackCoordinator;
     private Ico ccTop, auTop, moreTop;
     private View pipTop;
     private LinearLayout topWrap, strip;
@@ -482,9 +483,10 @@ public class PreviewActivity extends Activity {
         message.setVisibility(View.GONE);
         spinner.setVisibility(View.VISIBLE);
         video.stopPlayback();
+        exoMode = false;
         if (subView != null) { stage.removeView(subView); subView = null; }
         subTrack = -1;
-        video.setVideoURI(Uri.parse(uri));
+        startExo(null, 0);
     }
 
 
@@ -1075,18 +1077,43 @@ public class PreviewActivity extends Activity {
         exoMode = true;
         player = null;
         spinner.setVisibility(View.VISIBLE);
-        if (hwBtn != null) hwBtn.setText("SW");
+        if (hwBtn != null) hwBtn.setText("AUTO");
+        if (playbackCoordinator == null) {
+            playbackCoordinator = new PlaybackCoordinator(video);
+            playbackCoordinator.setListener((state, engine) -> {
+                if (hwBtn != null && state == PlaybackCoordinator.State.READY) {
+                    hwBtn.setText(video != null && video.isVlcActive() ? "VLC" : "AUTO");
+                }
+            });
+        }
         final String hdr = headers;
-        boolean ok = video.playExo(Uri.parse(uri), uri.startsWith("http") ? headerMap(hdr) : null, startMs, () -> {
+        PlaybackSource source = new PlaybackSource(Uri.parse(uri),
+                uri.startsWith("http") ? headerMap(hdr) : null, startMs);
+        boolean ok = playbackCoordinator.play(source, new PlaybackEngine.Callbacks() {
+            @Override public void onReady() {
+                spinner.setVisibility(View.GONE);
+                renderSeen = true;
+                if (speed != 1f) setSpeed(speed);
+                if (muted) video.setVolume(0f, 0f);
+                startBg();
+                kick();
+            }
+            @Override public void onError() {
+                exoMode = false;
+                spinner.setVisibility(View.GONE);
+                say("Loadify could not decode this source. Try downloading the file or opening it with another player.");
+            }
+            @Override public void onCompleted() {
+                if (loop) { video.seekTo(0); video.start(); }
+                else if (sleepAfter) finish();
+                else if (plUris != null && plUris.size() > 1 && (shuffle || plIdx < plUris.size() - 1)) step(1);
+            }
+        });
+        if (!ok) {
+            exoMode = false;
             spinner.setVisibility(View.GONE);
-            renderSeen = true;
-            if (speed != 1f) setSpeed(speed);
-            if (muted) video.exoVolume(0f);
-            startBg();
-            kick();
-        }, () -> { exoMode = false; spinner.setVisibility(View.GONE); say("This video codec is not supported by the bundled FFmpeg decoder."); }, () -> { if (loop) { video.seekTo(0); video.start(); } else if (sleepAfter) finish(); else if (plUris != null && plUris.size() > 1 && (shuffle || plIdx < plUris.size() - 1)) step(1); });
-        if (!ok) { exoMode = false; spinner.setVisibility(View.GONE); say("Could not start the Loadify software decoder."); }
-        else toast("Playing with Loadify software decoder");
+            say("Could not start the Loadify playback engine.");
+        }
     }
 
     private android.webkit.WebView webView;

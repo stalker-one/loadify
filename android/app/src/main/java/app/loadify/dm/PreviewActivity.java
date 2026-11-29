@@ -185,8 +185,8 @@ public class PreviewActivity extends Activity {
 
         bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(dp(4), dp(4), dp(4), dp(14));
-        bar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xCC000000, 0x00000000}));
+        bar.setPadding(dp(4), dp(4), dp(4), dp(8));
+        bar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xEE101010, 0x00101010}));
         Ico close = new Ico(this, Ico.BACK);
         close.setOnClickListener(v -> finish());
         bar.addView(close, new LinearLayout.LayoutParams(dp(42), dp(40)));
@@ -231,7 +231,7 @@ public class PreviewActivity extends Activity {
         buildStrip();
         HorizontalScrollView hs = new HorizontalScrollView(this);
         hs.setHorizontalScrollBarEnabled(false);
-        hs.setBackgroundColor(0x99000000);
+        hs.setBackgroundColor(0xDD101010);
         hs.addView(strip);
         hs.setTag("strip");
         topWrap.addView(hs, new LinearLayout.LayoutParams(-1, -2));
@@ -849,12 +849,12 @@ public class PreviewActivity extends Activity {
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable panelGlass = new GradientDrawable();
-        panelGlass.setColor(0xE8171B27);
-        panelGlass.setCornerRadius(dp(24));
-        panelGlass.setStroke(dp(1), 0x35FFFFFF);
+        panelGlass.setColor(0xE6101010);
+        panelGlass.setCornerRadius(dp(8));
+        panelGlass.setStroke(dp(1), 0x22FFFFFF);
         panel.setBackground(panelGlass);
         panel.setElevation(dp(12));
-        panel.setPadding(dp(16), dp(14), dp(16), dp(12));
+        panel.setPadding(dp(12), dp(10), dp(12), dp(8));
         LinearLayout t = new LinearLayout(this);
         t.setGravity(Gravity.CENTER_VERTICAL);
         cur = new TextView(this);
@@ -865,7 +865,7 @@ public class PreviewActivity extends Activity {
         dur.setText("00:00");
         seek = new SeekBar(this);
         if (Build.VERSION.SDK_INT >= 21) {
-            seek.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFF5B8CFF));
+            seek.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFFFF5722));
             seek.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x55FFFFFF));
             seek.setThumbTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
         }
@@ -883,7 +883,7 @@ public class PreviewActivity extends Activity {
         lockBtn = ctl("🔓", v -> { locked = true; showControls(false); toast("Locked — tap the lock to unlock"); });
         TextView prevB = ctl("prev", v -> step(-1));
         playBtn = ctl("⏸", v -> { if (video.isPlaying()) video.pause(); else video.start(); });
-        GradientDrawable pg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF1D4ED8, 0xFF3B82F6});
+        GradientDrawable pg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFFFF7043, 0xFFFF5722});
         pg.setShape(GradientDrawable.OVAL);
         playBtn.setBackground(pg);
         TextView nextB = ctl("next", v -> step(1));

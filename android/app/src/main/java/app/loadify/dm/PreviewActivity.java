@@ -351,7 +351,6 @@ public class PreviewActivity extends Activity {
         video.stopPlayback();
         vlcMode = false;
         if (subView != null) { stage.removeView(subView); subView = null; }
-        subTrack = -1;
         startVlc(null, 0);
     }
 

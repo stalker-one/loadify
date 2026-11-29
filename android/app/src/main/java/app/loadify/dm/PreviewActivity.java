@@ -226,7 +226,7 @@ public class PreviewActivity extends Activity {
             String engine = playbackCoordinator == null ? "Preparing" : playbackCoordinator.getEngineName();
             String report = "Active engine: " + engine + "\n\n"
                     + PlaybackCapabilities.describe(this)
-                    + "\n\nMedia3 prefers Android platform decoders and uses the bundled FFmpeg extension when a compatible software decoder is available. LibVLC is the final fallback.";
+                    + "\n\nLibVLC is Loadify's only playback engine. It manages hardware/software decoder selection, media formats, audio tracks, subtitles and network playback.";
             new android.app.AlertDialog.Builder(this).setTitle("Playback diagnostics")
                     .setMessage(report).setPositiveButton("OK", null).show();
         });
@@ -1018,62 +1018,13 @@ public class PreviewActivity extends Activity {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER);
         stage.addView(video, 0, lp);
         attachControls(audio);
-        // Use one playback engine for every video. Mixing Android MediaPlayer and
-        // Media3 caused codec-dependent stalls and delayed decoder hand-offs.
-        if (!audio) {
-            startExo(headers, 0);
-            return;
-        }
-        video.setOnPreparedListener(mp -> {
-            player = mp;
-            exoMode = false;
-            spinner.setVisibility(View.GONE);
-            mp.setLooping(false);
-            try { mp.setVolume(muted ? 0f : 1f, muted ? 0f : 1f); } catch (Exception ignored) { }
-            if (speed != 1f) setSpeed(speed);
-            video.start();
-            startBg();
-            renderSeen = false;
-            if (!audio) progress.postDelayed(() -> {
-                // picture never appeared (4K / HEVC / AV1 the phone cannot draw): switch to the compatibility player at the same second
-                if (!renderSeen && !webMode && !exoMode && video != null && video.isPlaying() && mp.getVideoWidth() > 0) startExo(headers, video.getCurrentPosition());
-            }, 3500);
-            progress.removeCallbacks(tick);
-            progress.post(tick);
-            if (audio) say("♪");
-        });
-        video.setOnCompletionListener(mp -> {
-            if (loop) { video.seekTo(0); video.start(); return; }
-            if (sleepAfter) { finish(); return; }
-            if (plUris != null && plUris.size() > 1 && (shuffle || plIdx < plUris.size() - 1)) step(1);
-        });
-        video.setOnErrorListener((mp, what, extra) -> {
-            if (uri.startsWith("http") && !cachedTry) {
-                cachedTry = true;
-                cacheAndPlay(headers);
-                return true;
-            }
-            if (exoMode) return true;
-            startExo(headers, video.getCurrentPosition());
-            return true;
-        });
-        video.setOnInfoListener((mp, what, extra) -> {
-            if (what == 3) renderSeen = true; // MEDIA_INFO_VIDEO_RENDERING_START
-            // 860 / 862: the phone cannot decode the picture / the sound of this file (VP9, AV1, …) → use the built-in browser engine
-            if ((what == 860 || what == 862) && !webMode && !exoMode) { startExo(headers, video.getCurrentPosition()); return true; }
-            return false;
-        });
-        try {
-            if (uri.startsWith("http")) video.setVideoURI(Uri.parse(uri), headerMap(headers));
-            else video.setVideoURI(Uri.parse(uri));
-        } catch (Exception e) {
-            say("Cannot start the preview.");
-        }
+        // All media types use the single LibVLC engine through the coordinator.
+        startExo(headers, 0);
     }
 
     private boolean exoMode;
 
-    /** Loadify's in-app Media3/FFmpeg compatibility decoder. */
+    /** Loadify's single LibVLC playback engine. */
     private void startExo(final String headers, final int startMs) {
         if (exoMode || webMode) return;
         exoMode = true;

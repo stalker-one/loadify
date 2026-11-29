@@ -512,7 +512,7 @@ public class PreviewActivity extends Activity {
         v.setPadding(dp(10), dp(10), dp(10), dp(10));
         if (!"⏸".equals(t)) {
             GradientDrawable controlBg = new GradientDrawable();
-            controlBg.setColor(0x332FFFFFF);
+            controlBg.setColor(0x33FFFFFF);
             controlBg.setShape(GradientDrawable.OVAL);
             controlBg.setStroke(dp(1), 0x28FFFFFF);
             v.setBackground(controlBg);

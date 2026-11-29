@@ -188,6 +188,9 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
                 vlcPfd = getContext().getContentResolver().openFileDescriptor(source, "r");
                 if (vlcPfd == null) throw new IllegalStateException("Unable to open content URI");
                 media = new org.videolan.libvlc.Media(vlcLib, vlcPfd.getFileDescriptor());
+            } else if (scheme == null || "file".equalsIgnoreCase(scheme)) {
+                Uri localUri = scheme == null ? Uri.fromFile(new java.io.File(source.toString())) : source;
+                media = new org.videolan.libvlc.Media(vlcLib, localUri);
             } else {
                 media = new org.videolan.libvlc.Media(vlcLib, source);
             }

@@ -45,12 +45,20 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
     private MediaPlayer.OnInfoListener onInfo;
     private Runnable onExoPrepared, onExoError, onExoCompletion;
 
+    // Last-resort compatibility engine. Media3 remains the normal software/streaming path;
+    // LibVLC is started only when both the platform decoder and Media3 fail.
+    private org.videolan.libvlc.LibVLC vlcLib;
+    private org.videolan.libvlc.MediaPlayer vlcPlayer;
+    private android.os.ParcelFileDescriptor vlcPfd;
+    private boolean vlcOn, vlcAttached, vlcReady;
+    private int vlcLengthMs;
+
     /** 0 fit, 1 fill (crop), 2 stretch, 3 16:9, 4 4:3 */
     public void setMode(int m) { mode = m; requestLayout(); }
     public int getMode() { return mode; }
     public int getVideoW() { return vw; }
     public int getVideoH() { return vh; }
-    public boolean isExo() { return exoOn; }
+    public boolean isExo() { return exoOn || vlcOn; }
 
     public static final class TrackItem {
         public final int groupIndex, trackIndex, type;
@@ -140,7 +148,8 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
                     vw = size.width; vh = size.height; post(PlayerView.this::requestLayout);
                 }
                 @Override public void onPlayerError(PlaybackException error) {
-                    if (onExoError != null) post(onExoError);
+                    int resumeAt = exo == null ? startMs : (int) Math.max(0, exo.getCurrentPosition());
+                    if (!startVlcFallback(u, h, resumeAt) && onExoError != null) post(onExoError);
                 }
             });
             MediaItem item = new MediaItem.Builder().setUri(u).build();
@@ -162,14 +171,141 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
             exo = null;
         }
     }
+
+    private boolean startVlcFallback(Uri source, Map<String, String> requestHeaders, int resumeAtMs) {
+        releaseExo();
+        if (mp != null) { try { mp.release(); } catch (Exception ignored) { } mp = null; }
+        prepared = false;
+        try {
+            vlcReady = false;
+            vlcLengthMs = durationHintMs;
+            vlcLib = new org.videolan.libvlc.LibVLC(getContext().getApplicationContext(),
+                    new ArrayList<>(java.util.Arrays.asList("--network-caching=2500", "--audio-time-stretch")));
+            vlcPlayer = new org.videolan.libvlc.MediaPlayer(vlcLib);
+            org.videolan.libvlc.Media media;
+            String scheme = source == null ? null : source.getScheme();
+            if ("content".equalsIgnoreCase(scheme)) {
+                vlcPfd = getContext().getContentResolver().openFileDescriptor(source, "r");
+                if (vlcPfd == null) throw new IllegalStateException("Unable to open content URI");
+                media = new org.videolan.libvlc.Media(vlcLib, vlcPfd.getFileDescriptor());
+            } else {
+                media = new org.videolan.libvlc.Media(vlcLib, source);
+            }
+            if (requestHeaders != null) {
+                for (Map.Entry<String, String> entry : requestHeaders.entrySet()) {
+                    String key = entry.getKey() == null ? "" : entry.getKey().toLowerCase(java.util.Locale.US);
+                    String value = entry.getValue();
+                    if (value == null || value.isEmpty()) continue;
+                    if ("user-agent".equals(key)) media.addOption(":http-user-agent=" + value);
+                    else if ("referer".equals(key) || "referrer".equals(key)) media.addOption(":http-referrer=" + value);
+                    else if ("cookie".equals(key)) media.addOption(":http-cookie=" + value);
+                }
+            }
+            media.setHWDecoderEnabled(true, false);
+            vlcPlayer.setMedia(media);
+            media.release();
+            vlcOn = true;
+            vlcPlayer.setEventListener(event -> {
+                switch (event.type) {
+                    case org.videolan.libvlc.MediaPlayer.Event.Playing:
+                        if (!vlcReady) {
+                            vlcReady = true;
+                            long length = vlcPlayer.getLength();
+                            if (length > 0 && length <= Integer.MAX_VALUE) vlcLengthMs = (int) length;
+                            if (resumeAtMs > 0) vlcPlayer.setTime(resumeAtMs);
+                            post(() -> { if (onExoPrepared != null) onExoPrepared.run(); });
+                        }
+                        break;
+                    case org.videolan.libvlc.MediaPlayer.Event.Vout:
+                        try {
+                            org.videolan.libvlc.interfaces.IMedia.VideoTrack track = vlcPlayer.getCurrentVideoTrack();
+                            if (track != null && track.width > 0 && track.height > 0) {
+                                vw = track.width; vh = track.height;
+                                post(this::requestLayout);
+                            }
+                        } catch (Throwable ignored) { }
+                        break;
+                    case org.videolan.libvlc.MediaPlayer.Event.LengthChanged:
+                        long duration = vlcPlayer.getLength();
+                        if (duration > 0 && duration <= Integer.MAX_VALUE) vlcLengthMs = (int) duration;
+                        break;
+                    case org.videolan.libvlc.MediaPlayer.Event.EndReached:
+                        post(() -> { if (onExoCompletion != null) onExoCompletion.run(); });
+                        break;
+                    case org.videolan.libvlc.MediaPlayer.Event.EncounteredError:
+                        post(() -> {
+                            releaseVlc();
+                            if (onExoError != null) onExoError.run();
+                        });
+                        break;
+                    default:
+                        break;
+                }
+            });
+            if (surfaceReady) attachVlcSurface();
+            vlcPlayer.play();
+            return true;
+        } catch (Throwable error) {
+            releaseVlc();
+            return false;
+        }
+    }
+
+    private void attachVlcSurface() {
+        if (vlcPlayer == null || vlcAttached || !surfaceReady) return;
+        try {
+            org.videolan.libvlc.interfaces.IVLCVout output = vlcPlayer.getVLCVout();
+            output.setVideoView(this);
+            output.attachViews();
+            output.setWindowSize(Math.max(1, getWidth()), Math.max(1, getHeight()));
+            vlcAttached = true;
+        } catch (Throwable ignored) { }
+    }
+
+    private void detachVlcSurface() {
+        if (vlcPlayer == null || !vlcAttached) return;
+        try { vlcPlayer.getVLCVout().detachViews(); } catch (Throwable ignored) { }
+        vlcAttached = false;
+    }
+
+    private void releaseVlc() {
+        vlcOn = false;
+        vlcReady = false;
+        try {
+            if (vlcPlayer != null) {
+                vlcPlayer.setEventListener(null);
+                detachVlcSurface();
+                vlcPlayer.stop();
+                vlcPlayer.release();
+            }
+        } catch (Throwable ignored) { }
+        try { if (vlcLib != null) vlcLib.release(); } catch (Throwable ignored) { }
+        try { if (vlcPfd != null) vlcPfd.close(); } catch (Exception ignored) { }
+        vlcPlayer = null; vlcLib = null; vlcPfd = null;
+    }
+
     private void releasePlayers() {
         prepared = false;
         releaseExo();
+        releaseVlc();
         if (mp != null) { try { mp.release(); } catch (Exception ignored) { } mp = null; }
     }
 
     public List<TrackItem> exoTracks(boolean audio) {
         List<TrackItem> out = new ArrayList<>();
+        if (vlcOn && vlcPlayer != null) {
+            try {
+                org.videolan.libvlc.MediaPlayer.TrackDescription[] descriptions =
+                        audio ? vlcPlayer.getAudioTracks() : vlcPlayer.getSpuTracks();
+                int selected = audio ? vlcPlayer.getAudioTrack() : vlcPlayer.getSpuTrack();
+                if (descriptions != null) for (org.videolan.libvlc.MediaPlayer.TrackDescription d : descriptions) {
+                    int type = audio ? C.TRACK_TYPE_AUDIO : C.TRACK_TYPE_TEXT;
+                    String label = d.name == null ? (audio ? "Audio track" : "Subtitle") : d.name;
+                    out.add(new TrackItem(d.id, d.id, type, label, d.id == selected));
+                }
+            } catch (Throwable ignored) { }
+            return out;
+        }
         if (exo == null) return out;
         int type = audio ? C.TRACK_TYPE_AUDIO : C.TRACK_TYPE_TEXT;
         Tracks tracks = exo.getCurrentTracks();
@@ -187,7 +323,15 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
         return out;
     }
     public void exoSelectTrack(TrackItem item) {
-        if (exo == null || item == null) return;
+        if (item == null) return;
+        if (vlcOn && vlcPlayer != null) {
+            try {
+                if (item.type == C.TRACK_TYPE_AUDIO) vlcPlayer.setAudioTrack(item.trackIndex);
+                else vlcPlayer.setSpuTrack(item.trackIndex);
+            } catch (Throwable ignored) { }
+            return;
+        }
+        if (exo == null) return;
         Tracks tracks = exo.getCurrentTracks();
         if (item.groupIndex < tracks.getGroups().size()) {
             androidx.media3.common.TrackGroup group = tracks.getGroups().get(item.groupIndex).getMediaTrackGroup();
@@ -222,10 +366,16 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
         if (index >= 0 && index < tracks.size()) exoSelectTrack(tracks.get(index));
     }
     public void exoDisableText() {
+        if (vlcOn && vlcPlayer != null) { try { vlcPlayer.setSpuTrack(-1); } catch (Throwable ignored) { } return; }
         if (exo != null) exo.setTrackSelectionParameters(exo.getTrackSelectionParameters().buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true).clearOverridesOfType(C.TRACK_TYPE_TEXT).build());
     }
     public void exoAddSubtitle(Uri subtitle) {
+        if (vlcOn && vlcPlayer != null) {
+            try { vlcPlayer.addSlave(org.videolan.libvlc.interfaces.IMedia.Slave.Type.Subtitle, subtitle, true); }
+            catch (Throwable ignored) { }
+            return;
+        }
         if (exo == null || uri == null) return;
         try {
             String p = subtitle.getLastPathSegment() == null ? "" : subtitle.getLastPathSegment().toLowerCase(java.util.Locale.US);
@@ -244,19 +394,28 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
             if (wasPlaying) exo.play();
         } catch (Exception ignored) { }
     }
-    public void exoVolume(float v) { if (exo != null) exo.setVolume(v); }
-    public void exoRate(float r) { if (exo != null) exo.setPlaybackParameters(new PlaybackParameters(r)); }
+    public void exoVolume(float v) {
+        if (vlcOn && vlcPlayer != null) { try { vlcPlayer.setVolume(Math.max(0, Math.min(200, Math.round(v * 100f)))); } catch (Throwable ignored) { } }
+        else if (exo != null) exo.setVolume(v);
+    }
+    public void exoRate(float r) {
+        if (vlcOn && vlcPlayer != null) { try { vlcPlayer.setRate(r); } catch (Throwable ignored) { } }
+        else if (exo != null) exo.setPlaybackParameters(new PlaybackParameters(r));
+    }
     public int exoAudioSessionId() { return exo == null ? 0 : exo.getAudioSessionId(); }
 
     public void start() {
+        if (vlcOn && vlcPlayer != null) { try { vlcPlayer.play(); } catch (Throwable ignored) { } return; }
         if (exoOn && exo != null) { exo.play(); return; }
         if (mp != null && prepared) { try { mp.start(); } catch (Exception ignored) { } }
     }
     public void pause() {
+        if (vlcOn && vlcPlayer != null) { try { vlcPlayer.pause(); } catch (Throwable ignored) { } return; }
         if (exoOn && exo != null) { exo.pause(); return; }
         if (mp != null && prepared) { try { if (mp.isPlaying()) mp.pause(); } catch (Exception ignored) { } }
     }
     public boolean isPlaying() {
+        if (vlcOn) { try { return vlcPlayer != null && vlcPlayer.isPlaying(); } catch (Throwable e) { return false; } }
         if (exoOn) return exo != null && exo.isPlaying();
         try { return mp != null && prepared && mp.isPlaying(); } catch (Exception e) { return false; }
     }
@@ -282,6 +441,10 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
     }
 
     public int getDuration() {
+        if (vlcOn) {
+            try { long value = vlcPlayer == null ? -1 : vlcPlayer.getLength(); return value > 0 ? (int) Math.min(value, Integer.MAX_VALUE) : vlcLengthMs; }
+            catch (Throwable e) { return vlcLengthMs; }
+        }
         if (exoOn) {
             if (exo == null) return durationHintMs;
             long duration = exo.getDuration();
@@ -291,37 +454,46 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
         try { return mp != null && prepared ? mp.getDuration() : 0; } catch (Exception e) { return 0; }
     }
     public int getCurrentPosition() {
+        if (vlcOn) { try { return vlcPlayer == null ? 0 : (int) Math.max(0, vlcPlayer.getTime()); } catch (Throwable e) { return 0; } }
         if (exoOn) return exo == null ? 0 : (int) exo.getCurrentPosition();
         try { return mp != null && prepared ? mp.getCurrentPosition() : 0; } catch (Exception e) { return 0; }
     }
     public void seekTo(int ms) {
+        if (vlcOn && vlcPlayer != null) { try { vlcPlayer.setTime(Math.max(0, ms)); } catch (Throwable ignored) { } return; }
         if (exoOn && exo != null) { exo.seekTo(Math.max(0, ms)); return; }
         if (mp != null && prepared) { try { mp.seekTo(ms); } catch (Exception ignored) { } }
     }
     public void setVolume(float left, float right) {
-        if (exoOn && exo != null) exo.setVolume((left + right) / 2f);
+        if (vlcOn && vlcPlayer != null) { try { vlcPlayer.setVolume(Math.max(0, Math.min(200, Math.round(((left + right) / 2f) * 100f)))); } catch (Throwable ignored) { } }
+        else if (exoOn && exo != null) exo.setVolume((left + right) / 2f);
         else if (mp != null) try { mp.setVolume(left, right); } catch (Exception ignored) { }
     }
     public void setPlaybackSpeed(float speed) {
-        if (exoOn && exo != null) exo.setPlaybackParameters(new PlaybackParameters(speed));
+        if (vlcOn && vlcPlayer != null) { try { vlcPlayer.setRate(speed); } catch (Throwable ignored) { } }
+        else if (exoOn && exo != null) exo.setPlaybackParameters(new PlaybackParameters(speed));
         else if (mp != null && prepared) try { mp.setPlaybackParams(mp.getPlaybackParams().setSpeed(speed)); } catch (Exception ignored) { }
     }
     public int getAudioSessionId() {
+        if (vlcOn) return 0;
         if (exoOn) return exoAudioSessionId();
         try { return mp == null ? 0 : mp.getAudioSessionId(); } catch (Exception e) { return 0; }
     }
-    public int getVideoWidth() { return exoOn ? vw : (mp == null ? 0 : mp.getVideoWidth()); }
-    public int getVideoHeight() { return exoOn ? vh : (mp == null ? 0 : mp.getVideoHeight()); }
+    public int getVideoWidth() { return (exoOn || vlcOn) ? vw : (mp == null ? 0 : mp.getVideoWidth()); }
+    public int getVideoHeight() { return (exoOn || vlcOn) ? vh : (mp == null ? 0 : mp.getVideoHeight()); }
     public void stopPlayback() { releasePlayers(); }
 
     @Override public void surfaceCreated(SurfaceHolder h) {
         surfaceReady = true;
+        if (vlcOn) attachVlcSurface();
         if (exoOn && exo != null) exo.setVideoSurfaceView(this);
         if (mp != null) try { mp.setDisplay(h); } catch (Exception ignored) { }
     }
-    @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int hh) { }
+    @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int hh) {
+        if (vlcOn && vlcPlayer != null) { try { vlcPlayer.getVLCVout().setWindowSize(w, hh); } catch (Throwable ignored) { } }
+    }
     @Override public void surfaceDestroyed(SurfaceHolder h) {
         surfaceReady = false;
+        detachVlcSurface();
         if (exoOn && exo != null) exo.clearVideoSurfaceView(this);
         if (mp != null) try { mp.setDisplay(null); } catch (Exception ignored) { }
     }

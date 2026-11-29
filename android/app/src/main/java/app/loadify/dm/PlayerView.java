@@ -59,6 +59,14 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
     public int getVideoW() { return vw; }
     public int getVideoH() { return vh; }
     public boolean isExo() { return exoOn || vlcOn; }
+    public boolean isVlcActive() { return vlcOn; }
+    public boolean isMedia3Active() { return exoOn && !vlcOn; }
+    public String getActiveEngineName() {
+        if (vlcOn) return "LibVLC fallback";
+        if (exoOn) return "Media3 / FFmpeg";
+        if (mp != null) return "Android MediaPlayer";
+        return "Idle";
+    }
 
     public static final class TrackItem {
         public final int groupIndex, trackIndex, type;

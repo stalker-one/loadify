@@ -291,12 +291,12 @@ public class PreviewActivity extends Activity {
         try { return new Locale(code).getDisplayLanguage(); } catch (Exception e) { return code; }
     }
 
-    private void exoTrackMenu(final boolean audio) {
+    private void vlcTrackMenu(final boolean audio) {
         final java.util.List<Integer> ids = new java.util.ArrayList<>();
-        final java.util.List<String> names = video.exoTracks(audio, ids);
+        final java.util.List<String> names = video.vlcTracks(audio, ids);
         if (!audio) { names.add("Add subtitle file…"); ids.add(-99); }
         if (names.isEmpty()) { toast(audio ? "No audio tracks" : "No subtitles in this file"); return; }
-        int cur = video.exoCurrentTrack(audio), sel = -1;
+        int cur = video.vlcCurrentTrack(audio), sel = -1;
         for (int i = 0; i < ids.size(); i++) if (ids.get(i) == cur) sel = i;
         new android.app.AlertDialog.Builder(this).setTitle(audio ? "Audio track / language" : "Subtitles")
                 .setSingleChoiceItems(names.toArray(new String[0]), sel, (d, i) -> {
@@ -304,12 +304,12 @@ public class PreviewActivity extends Activity {
                     if (ids.get(i) == -99) {
                         Intent in = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
                         startActivityForResult(in, 77);
-                    } else video.exoSelect(audio, ids.get(i));
+                    } else video.vlcSelect(audio, ids.get(i));
                 }).show();
     }
 
     private void audioMenu() {
-        if (video != null && video.isExo()) { exoTrackMenu(true); return; }
+        if (video != null && video.isVlcPlaying()) { vlcTrackMenu(true); return; }
         if (player == null) return;
         try {
             MediaPlayer.TrackInfo[] ti = player.getTrackInfo();
@@ -341,7 +341,7 @@ public class PreviewActivity extends Activity {
     }
 
     private void subMenu() {
-        if (video != null && video.isExo()) { exoTrackMenu(false); return; }
+        if (video != null && video.isVlcPlaying()) { vlcTrackMenu(false); return; }
         if (player == null) return;
         final java.util.List<Integer> idx = new java.util.ArrayList<>();
         final java.util.List<String> names = new java.util.ArrayList<>();
@@ -417,7 +417,7 @@ public class PreviewActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (req == 77 && res == RESULT_OK && data != null && data.getData() != null && video != null && video.isExo()) { video.exoAddSubtitle(data.getData()); toast("Subtitle added"); return; }
+        if (req == 77 && res == RESULT_OK && data != null && data.getData() != null && video != null && video.isVlcPlaying()) { video.vlcAddSubtitle(data.getData()); toast("Subtitle added"); return; }
         if (req != 77 || res != RESULT_OK || data == null || data.getData() == null || player == null) return;
         try {
             java.io.InputStream in = getContentResolver().openInputStream(data.getData());
@@ -474,10 +474,10 @@ public class PreviewActivity extends Activity {
         message.setVisibility(View.GONE);
         spinner.setVisibility(View.VISIBLE);
         video.stopPlayback();
-        exoMode = false;
+        vlcMode = false;
         if (subView != null) { stage.removeView(subView); subView = null; }
         subTrack = -1;
-        startExo(null, 0);
+        startVlc(null, 0);
     }
 
 
@@ -1008,15 +1008,15 @@ public class PreviewActivity extends Activity {
         stage.addView(video, 0, lp);
         attachControls(audio);
         // All media types use the single LibVLC engine through the coordinator.
-        startExo(headers, 0);
+        startVlc(headers, 0);
     }
 
-    private boolean exoMode;
+    private boolean vlcMode;
 
     /** Loadify's single LibVLC playback engine. */
-    private void startExo(final String headers, final int startMs) {
-        if (exoMode || webMode) return;
-        exoMode = true;
+    private void startVlc(final String headers, final int startMs) {
+        if (vlcMode || webMode) return;
+        vlcMode = true;
         player = null;
         spinner.setVisibility(View.VISIBLE);
         if (playbackCoordinator == null) {
@@ -1036,7 +1036,7 @@ public class PreviewActivity extends Activity {
                 kick();
             }
             @Override public void onError() {
-                exoMode = false;
+                vlcMode = false;
                 spinner.setVisibility(View.GONE);
                 say("Loadify could not decode this source. Try downloading the file or opening it with another player.");
             }
@@ -1047,7 +1047,7 @@ public class PreviewActivity extends Activity {
             }
         });
         if (!ok) {
-            exoMode = false;
+            vlcMode = false;
             spinner.setVisibility(View.GONE);
             say("Could not start the Loadify playback engine.");
         }
@@ -1089,11 +1089,10 @@ public class PreviewActivity extends Activity {
                 runOnUiThread(() -> {
                     message.setVisibility(View.GONE);
                     video.stopPlayback();
-                    // Keep cached playback on Media3 too; never fall back to the
-                    // platform decoder after a successful compatibility download.
+                    // Keep cached playback on the same LibVLC engine after a successful compatibility download.
                     uri = Uri.fromFile(f).toString();
-                    exoMode = false;
-                    startExo(null, 0);
+                    vlcMode = false;
+                    startVlc(null, 0);
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> say("This file cannot be previewed (" + e.getMessage() + ").\nTap \"Open with…\" or download it."));

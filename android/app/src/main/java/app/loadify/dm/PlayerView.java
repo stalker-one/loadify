@@ -1,8 +1,6 @@
 package app.loadify.dm;
 
 import android.content.Context;
-import android.media.MediaMetadataRetriever;
-import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.view.SurfaceHolder;
@@ -53,16 +51,6 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
         setKeepScreenOn(true);
     }
 
-    // Kept as source-compatible no-ops for older activity code. Loadify now routes
-    // all playback through PlaybackCoordinator and LibVLC.
-    public void setOnPreparedListener(MediaPlayer.OnPreparedListener listener) {}
-    public void setOnCompletionListener(MediaPlayer.OnCompletionListener listener) {}
-    public void setOnErrorListener(MediaPlayer.OnErrorListener listener) {}
-    public void setOnInfoListener(MediaPlayer.OnInfoListener listener) {}
-    public void setOnExoPreparedListener(Runnable listener) {}
-    public void setOnExoErrorListener(Runnable listener) {}
-    public void setOnExoCompletionListener(Runnable listener) {}
-
     public void setMode(int value) { mode=value; requestLayout(); }
     public int getMode() { return mode; }
     public int getVideoW() { return width; }
@@ -71,7 +59,6 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
     public int getVideoHeight() { return height; }
     public boolean isVlcPlaying() { return player != null; }
     public boolean isVlcActive() { return player != null; }
-    public boolean isMedia3Active() { return false; }
     public String getActiveEngineName() { return player == null ? "LibVLC (idle)" : "LibVLC"; }
 
     public void setVideoURI(Uri uri) { setVideoURI(uri, null); }
@@ -80,12 +67,6 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
     }
     public void setVideoPath(String path) {
         playVlc(Uri.fromFile(new File(path)), null, 0, null, null, null);
-    }
-
-    /** Legacy entry point now delegates to the one and only LibVLC engine. */
-    public boolean playExo(Uri uri, Map<String,String> headers, int startMs,
-                           Runnable readyCallback, Runnable errorCallback, Runnable completionCallback) {
-        return playVlc(uri, headers, startMs, readyCallback, errorCallback, completionCallback);
     }
 
     public boolean playVlc(Uri uri, Map<String,String> headers, int startMs,

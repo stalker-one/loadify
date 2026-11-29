@@ -510,6 +510,13 @@ public class PreviewActivity extends Activity {
             v.setGravity(Gravity.CENTER);
         }
         v.setPadding(dp(10), dp(10), dp(10), dp(10));
+        if (!"⏸".equals(t)) {
+            GradientDrawable controlBg = new GradientDrawable();
+            controlBg.setColor(0x332FFFFFF);
+            controlBg.setShape(GradientDrawable.OVAL);
+            controlBg.setStroke(dp(1), 0x28FFFFFF);
+            v.setBackground(controlBg);
+        }
         v.setOnClickListener(x -> { l.onClick(x); kick(); });
         return v;
     }
@@ -524,6 +531,7 @@ public class PreviewActivity extends Activity {
         it.setOrientation(LinearLayout.VERTICAL);
         it.setGravity(Gravity.CENTER);
         it.setPadding(dp(4), dp(8), dp(4), dp(8));
+        it.setBackgroundResource(android.R.drawable.list_selector_background);
         Ico ic = new Ico(this, kind);
         ic.setTag(tag);
         it.addView(ic, new LinearLayout.LayoutParams(dp(40), dp(40)));
@@ -846,8 +854,13 @@ public class PreviewActivity extends Activity {
         // bottom panel
         panel = new LinearLayout(this);
         panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, new int[]{0xE6000000, 0x00000000}));
-        panel.setPadding(dp(12), dp(24), dp(12), dp(8));
+        GradientDrawable panelGlass = new GradientDrawable();
+        panelGlass.setColor(0xE8171B27);
+        panelGlass.setCornerRadius(dp(24));
+        panelGlass.setStroke(dp(1), 0x35FFFFFF);
+        panel.setBackground(panelGlass);
+        panel.setElevation(dp(12));
+        panel.setPadding(dp(16), dp(14), dp(16), dp(12));
         LinearLayout t = new LinearLayout(this);
         t.setGravity(Gravity.CENTER_VERTICAL);
         cur = new TextView(this);
@@ -857,6 +870,11 @@ public class PreviewActivity extends Activity {
         dur.setTextColor(Color.WHITE);
         dur.setText("00:00");
         seek = new SeekBar(this);
+        if (Build.VERSION.SDK_INT >= 21) {
+            seek.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFF5B8CFF));
+            seek.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x55FFFFFF));
+            seek.setThumbTintList(android.content.res.ColorStateList.valueOf(Color.WHITE));
+        }
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar s2, int p, boolean user) { if (user) cur.setText(clock(p)); }
             public void onStartTrackingTouch(SeekBar s2) { seeking = true; progress.removeCallbacks(hide); }
@@ -901,7 +919,28 @@ public class PreviewActivity extends Activity {
         unlockBtn.setVisibility(View.GONE);
         unlockBtn.setOnClickListener(v -> { locked = false; showControls(true); });
         stage.addView(unlockBtn, new FrameLayout.LayoutParams(dp(60), dp(60), Gravity.CENTER_VERTICAL | Gravity.START));
-        stage.addView(topWrap, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+        GradientDrawable topGlass = new GradientDrawable();
+        topGlass.setColor(0xD9171B27);
+        topGlass.setCornerRadius(dp(20));
+        topGlass.setStroke(dp(1), 0x30FFFFFF);
+        bar.setBackground(topGlass);
+        bar.setPadding(dp(8), dp(5), dp(8), dp(5));
+        bar.setElevation(dp(10));
+        FrameLayout.LayoutParams topLp = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        topLp.setMargins(dp(12), dp(12), dp(12), 0);
+        stage.addView(topWrap, topLp);
+        FrameLayout.LayoutParams panelLp = (FrameLayout.LayoutParams) panel.getLayoutParams();
+        if (panelLp != null) {
+            panelLp.setMargins(dp(12), 0, dp(12), dp(14));
+            panel.setLayoutParams(panelLp);
+        }
+        TextView[] timeLabels = {cur, dur};
+        for (TextView label : timeLabels) {
+            label.setTextColor(0xFFE5E7EB);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            label.setPadding(dp(4), 0, dp(4), 0);
+        }
         if (audio) panel.setVisibility(View.VISIBLE);
         kick();
     }

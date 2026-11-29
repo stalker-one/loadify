@@ -185,7 +185,7 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
         attached=false;
     }
 
-    public List<TrackItem> exoTracks(boolean audio) {
+    public List<TrackItem> vlcTracks(boolean audio) {
         List<TrackItem> result=new ArrayList<>();
         if (player==null) return result;
         try {
@@ -199,43 +199,43 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
         } catch (Throwable ignored) {}
         return result;
     }
-    public List<String> exoTracks(boolean audio,List<Integer> ids) {
-        List<TrackItem> tracks=exoTracks(audio);
+    public List<String> vlcTracks(boolean audio,List<Integer> ids) {
+        List<TrackItem> tracks=vlcTracks(audio);
         List<String> labels=new ArrayList<>(); ids.clear();
         for (int i=0;i<tracks.size();i++) { labels.add(tracks.get(i).label); ids.add(i); }
         if (!audio) { labels.add(0,"Off"); ids.add(0,-1); }
         return labels;
     }
-    public int exoCurrentTrack(boolean audio) {
-        List<TrackItem> tracks=exoTracks(audio);
+    public int vlcCurrentTrack(boolean audio) {
+        List<TrackItem> tracks=vlcTracks(audio);
         for (int i=0;i<tracks.size();i++) if (tracks.get(i).selected) return audio?i:i+1;
         return -1;
     }
-    public void exoSelect(boolean audio,int index) {
-        List<TrackItem> tracks=exoTracks(audio);
-        if (!audio && index==-1) { exoDisableText(); return; }
-        if (index>=0 && index<tracks.size()) exoSelectTrack(tracks.get(index));
+    public void vlcSelect(boolean audio,int index) {
+        List<TrackItem> tracks=vlcTracks(audio);
+        if (!audio && index==-1) { vlcDisableText(); return; }
+        if (index>=0 && index<tracks.size()) vlcSelectTrack(tracks.get(index));
     }
-    public void exoSelectTrack(TrackItem item) {
+    public void vlcSelectTrack(TrackItem item) {
         if (item==null || player==null) return;
         try {
             if (item.type==TRACK_AUDIO) player.setAudioTrack(item.trackIndex);
             else player.setSpuTrack(item.trackIndex);
         } catch (Throwable ignored) {}
     }
-    public void exoDisableText() {
+    public void vlcDisableText() {
         if (player!=null) try { player.setSpuTrack(-1); } catch (Throwable ignored) {}
     }
-    public void exoAddSubtitle(Uri subtitle) {
+    public void vlcAddSubtitle(Uri subtitle) {
         if (player!=null) try { player.addSlave(IMedia.Slave.Type.Subtitle,subtitle,true); } catch (Throwable ignored) {}
     }
-    public void exoVolume(float value) {
+    public void vlcVolume(float value) {
         if (player!=null) try { player.setVolume(Math.max(0,Math.min(200,Math.round(value*100f)))); } catch (Throwable ignored) {}
     }
-    public void exoRate(float rate) {
+    public void vlcRate(float rate) {
         if (player!=null) try { player.setRate(rate); } catch (Throwable ignored) {}
     }
-    public int exoAudioSessionId() { return 0; }
+    public int vlcAudioSessionId() { return 0; }
 
     public void start() { if (player!=null) try { player.play(); } catch (Throwable ignored) {} }
     public void pause() { if (player!=null) try { player.pause(); } catch (Throwable ignored) {} }
@@ -248,8 +248,8 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
         try { return player==null?0:(int)Math.max(0,player.getTime()); } catch (Throwable e) { return 0; }
     }
     public void seekTo(int ms) { if (player!=null) try { player.setTime(Math.max(0,ms)); } catch (Throwable ignored) {} }
-    public void setVolume(float left,float right) { exoVolume((left+right)/2f); }
-    public void setPlaybackSpeed(float speed) { exoRate(speed); }
+    public void setVolume(float left,float right) { vlcVolume((left+right)/2f); }
+    public void setPlaybackSpeed(float speed) { vlcRate(speed); }
     public int getAudioSessionId() { return 0; }
 
     public void stopPlayback() {

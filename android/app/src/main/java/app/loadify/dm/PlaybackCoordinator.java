@@ -19,7 +19,7 @@ public final class PlaybackCoordinator {
     public PlaybackCoordinator(PlayerView surface) {
         if (surface == null) throw new IllegalArgumentException("Player surface is required");
         this.surface = surface;
-        this.primary = new Media3PlaybackEngine();
+        this.primary = new LibVlcPlaybackEngine();
     }
 
     public void setListener(Listener listener) { this.listener = listener; }

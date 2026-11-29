@@ -35,7 +35,10 @@ import java.net.URL;
 
 /** "Check for updates": reads the latest release from GitHub, downloads the APK and hands it to the system installer. */
 public class UpdateActivity extends Activity {
-    private static final String API = "https://api.github.com/repos/stalker-one/loadify/releases/latest";
+    // Read the version manifest and APK from the fixed release asset URLs.
+    // This avoids GitHub's unauthenticated REST API rate limit on user devices.
+    private static final String RELEASE_ASSET_BASE =
+            "https://github.com/stalker-one/loadify/releases/download/";
     private int BG, CARD, TXT, SUB, LINE, PRIMARY = 0xFF2563EB;
     private TextView status, detail, action, current;
     private ProgressBar bar;
@@ -184,22 +187,16 @@ public class UpdateActivity extends Activity {
             String remoteName = "", url = "", notes = "";
             long size = 0;
             try {
-                JSONObject release = new JSONObject(read(API));
-                JSONArray assets = release.optJSONArray("assets");
-                String versionUrl = "";
-                if (assets != null) for (int k = 0; k < assets.length(); k++) {
-                    JSONObject asset = assets.getJSONObject(k);
-                    String n = asset.optString("name");
-                    if (n.equals("Loadify.apk")) { url = asset.optString("browser_download_url"); size = asset.optLong("size"); }
-                    if (n.equals("android-version.json")) versionUrl = asset.optString("browser_download_url");
-                }
-                notes = release.optString("body", "");
-                if (!versionUrl.isEmpty()) {
-                    JSONObject version = new JSONObject(read(versionUrl));
-                    remoteCode = version.optLong("versionCode");
-                    remoteName = version.optString("versionName");
-                }
-                if (url.isEmpty()) err = "The latest release does not contain Loadify.apk.";
+                // The release workflow publishes this manifest beside Loadify.apk.
+                // Fetching the stable asset URL requires no GitHub API token or API quota.
+                JSONObject version = new JSONObject(read(RELEASE_ASSET_BASE + "v0.3.0/android-version.json"));
+                remoteCode = version.optLong("versionCode");
+                remoteName = version.optString("versionName");
+                String releaseTag = version.optString("release", "v0.3.0");
+                if (releaseTag.isEmpty()) releaseTag = "v0.3.0";
+                url = RELEASE_ASSET_BASE + releaseTag + "/Loadify.apk";
+                notes = "";
+                if (remoteCode <= 0 || url.isEmpty()) err = "The latest release manifest is incomplete.";
             } catch (Exception e) {
                 err = "GitHub update check failed: " + e.getMessage();
             }

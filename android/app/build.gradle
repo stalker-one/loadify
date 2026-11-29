@@ -21,15 +21,32 @@ android {
         }
     }
 
-    // Use Android's automatically generated debug certificate for CI builds.
-    // CI runners may generate a different certificate on each fresh runner.
+    // Keep the exact historical Loadify signing identity so updates install over existing copies.
+    // Passwords must be supplied as GitHub Actions secrets; never hard-code them here.
+    def signingStorePassword = providers.gradleProperty('loadifyStorePassword').orElse(providers.environmentVariable('LOADIFY_KEYSTORE_PASSWORD')).getOrNull()
+    def signingKeyPassword = providers.gradleProperty('loadifyKeyPassword').orElse(providers.environmentVariable('LOADIFY_KEY_PASSWORD')).getOrNull()
+    if (!signingStorePassword || !signingKeyPassword) {
+        throw new GradleException("Missing LOADIFY_KEYSTORE_PASSWORD and LOADIFY_KEY_PASSWORD. Refusing to publish an APK signed with a different key.")
+    }
+    signingConfigs {
+        shared {
+            storeFile file('idm.keystore')
+            storeType 'pkcs12'
+            storePassword signingStorePassword
+            keyAlias 'idm'
+            keyPassword signingKeyPassword
+            enableV1Signing true
+            enableV2Signing true
+            enableV3Signing false
+        }
+    }
     buildTypes {
         debug {
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.shared
         }
         release {
             minifyEnabled false
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.shared
         }
     }
     // Classic APK layout (compressed libraries and dex): every phone's installer accepts it,

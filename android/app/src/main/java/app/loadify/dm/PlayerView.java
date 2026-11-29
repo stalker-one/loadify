@@ -69,7 +69,7 @@ public class PlayerView extends SurfaceView implements SurfaceHolder.Callback {
     public int getVideoH() { return height; }
     public int getVideoWidth() { return width; }
     public int getVideoHeight() { return height; }
-    public boolean isExo() { return player != null; }
+    public boolean isVlcPlaying() { return player != null; }
     public boolean isVlcActive() { return player != null; }
     public boolean isMedia3Active() { return false; }
     public String getActiveEngineName() { return player == null ? "LibVLC (idle)" : "LibVLC"; }
